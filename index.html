@@ -3609,14 +3609,6 @@ function handleAddReview(event, productId) {
             } catch (_) {}
         }
 
-        function clearSavedCustomerProfile() {
-            try {
-            };
-            if (el) {
-                el.addEventListener("input", () => clearFieldError(id, errMap[id]));
-            }
-        });
-
         document.addEventListener("DOMContentLoaded", restoreCustomerProfile);
 
         async function submitOrder(e) {
