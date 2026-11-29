@@ -2807,20 +2807,69 @@ function renderProducts() {
                                 `).join('')}
                             </div>
                         </div>
-
-                        <!-- Міні-блок відгуків -->
-                        ${product.reviews && product.reviews.length > 0 ? `
-                            <div class="p-3.5 rounded-2xl bg-darkBg/80 border border-white/10 space-y-2">
-                                <p class="text-xs font-bold text-slate-300">Останні відгуки покупців:</p>
-                                ${product.reviews.map(r => `
-                                    <div class="text-xs text-slate-400 border-l-2 border-neonMagenta pl-2.5">
-                                        <strong class="text-white">${r.author}:</strong> «${r.text}»
-                                    </div>
-                                `).join('')}
+<!-- Міні-блок відгуків -->
+                        <div class="p-3.5 rounded-2xl bg-darkBg/80 border border-white/10 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <p class="text-xs font-bold text-slate-300">
+                                    Відгуки покупців (${(product.reviews && product.reviews.length) || 0}):
+                                </p>
                             </div>
-                        ` : ''}
-                    </div>
 
+                            ${product.reviews && product.reviews.length > 0 ? `
+                                <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                                    ${product.reviews.map(r => `
+                                        <div class="text-xs text-slate-300 border-l-2 border-neonMagenta pl-2.5 py-0.5 space-y-0.5">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <strong class="text-white">${escapeHtml(r.author)}</strong>
+                                                <span class="text-amber-400 text-[11px]">${'★'.repeat(Number(r.rating) || 5)}${'☆'.repeat(5 - (Number(r.rating) || 5))}</span>
+                                            </div>
+                                            <p class="text-slate-400">«${escapeHtml(r.text)}»</p>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            ` : `
+                                <p class="text-xs text-slate-500">Ще немає відгуків. Будьте першим, хто залишить коментар!</p>
+                            `}
+
+                            <!-- Форма написання коментаря -->
+                            <form onsubmit="handleAddReview(event, ${product.id})" class="pt-2 border-t border-white/10 space-y-2">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <input
+                                        type="text"
+                                        name="author"
+                                        required
+                                        maxlength="40"
+                                        placeholder="Ваше ім'я"
+                                        class="w-full px-3 py-1.5 rounded-xl bg-darkCard border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-neonCyan"
+                                    />
+                                    <select
+                                        name="rating"
+                                        class="w-full px-3 py-1.5 rounded-xl bg-darkCard border border-white/10 text-xs text-white focus:outline-none focus:border-neonCyan"
+                                    >
+                                        <option value="5">★★★★★ — 5 (Відмінно)</option>
+                                        <option value="4">★★★★☆ — 4 (Добре)</option>
+                                        <option value="3">★★★☆☆ — 3 (Нормально)</option>
+                                        <option value="2">★★☆☆☆ — 2 (Погано)</option>
+                                        <option value="1">★☆☆☆☆ — 1 (Жахливо)</option>
+                                    </select>
+                                </div>
+                                <textarea
+                                    name="text"
+                                    required
+                                    rows="2"
+                                    maxlength="500"
+                                    placeholder="Напишіть ваш відгук про товар..."
+                                    class="w-full px-3 py-1.5 rounded-xl bg-darkCard border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-neonCyan resize-none"
+                                ></textarea>
+                                <button
+                                    type="submit"
+                                    class="w-full sm:w-auto px-4 py-1.5 rounded-xl bg-neonCyan text-darkBg text-xs font-black hover:opacity-90 transition-opacity cursor-pointer"
+                                >
+                                    Додати коментар
+                                </button>
+                            </form>
+                        </div>
+                  
                     <!-- Ціна та кнопки купівлі -->
                     <div class="pt-4 border-t border-white/10 space-y-3">
                         <div class="flex items-baseline justify-between">
