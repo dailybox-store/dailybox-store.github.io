@@ -3106,8 +3106,7 @@ function handleAddReview(event, productId) {
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
-
-        // 8. ПОВНОЦІННИЙ КОШИК, ПРОМОКОД ТА ОФОРМЛЕННЯ ЗАМОВЛЕННЯ
+// 8. ПОВНОЦІННИЙ КОШИК, ПРОМОКОД ТА ОФОРМЛЕННЯ ЗАМОВЛЕННЯ
         function addToCart(id, variant = null, notify = true) {
             const product = products.find(p => p.id === id);
             if (!product) return;
@@ -3145,21 +3144,39 @@ function handleAddReview(event, productId) {
             updateCartUI();
         }
 
+        const DAILYBOX_PROMO_CODES = {
+            'DAILY10': 10,
+            'SALE10': 10,
+            'VIP15': 15
+        };
+
+        let activePromoCode = '';
+
         function applyPromoCode() {
-            const code = document.getElementById('promoInput').value.trim().toUpperCase();
+            const input = document.getElementById('promoInput');
             const msgEl = document.getElementById('promoStatusMsg');
+            if (!input || !msgEl) return;
+
+            const code = input.value.trim().toUpperCase();
             msgEl.classList.remove('hidden');
 
-            if (code === 'DAILY10') {
-                promoDiscountPercent = 10;
+            const discountPct = DAILYBOX_PROMO_CODES[code] || 0;
+
+            if (discountPct > 0) {
+                activePromoCode = code;
+                promoDiscountPercent = discountPct;
                 msgEl.className = "text-xs text-emerald-400 font-semibold";
-                msgEl.textContent = "✓ Промокод DAILY10 активовано! Ваша знижка -10%.";
-                showToast("Знижку -10% застосовано!");
+                msgEl.textContent = `✓ Промокод ${code} активовано! Ваша знижка -${discountPct}%.`;
+                if (typeof showToast === 'function') {
+                    showToast(`Знижку -${discountPct}% застосовано!`);
+                }
             } else {
+                activePromoCode = '';
                 promoDiscountPercent = 0;
                 msgEl.className = "text-xs text-neonMagenta";
                 msgEl.textContent = "✕ Невірний промокод. Спробуйте DAILY10";
             }
+
             updateCartUI();
         }
 
@@ -3176,7 +3193,7 @@ function handleAddReview(event, productId) {
         function getCartTotals() {
             const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
             const discount = Math.round(subtotal * (promoDiscountPercent / 100));
-            const finalTotal = subtotal - discount;
+            const finalTotal = Math.max(0, subtotal - discount);
             return { subtotal, discount, finalTotal };
         }
 
@@ -3190,8 +3207,12 @@ function handleAddReview(event, productId) {
             document.getElementById('checkoutFinalSum').textContent = `${finalTotal.toLocaleString('uk-UA')} ₴`;
 
             const discountRow = document.getElementById('discountRow');
-            if (discount > 0) {
+            if (discount > 0 && subtotal > 0) {
                 discountRow.classList.remove('hidden');
+                const labelEl = discountRow.querySelector('span:first-child');
+                if (labelEl) {
+                    labelEl.textContent = `Знижка за промокодом (${promoDiscountPercent}%):`;
+                }
                 document.getElementById('discountAmount').textContent = `-${discount.toLocaleString('uk-UA')} ₴`;
             } else {
                 discountRow.classList.add('hidden');
