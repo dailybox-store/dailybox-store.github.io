@@ -3133,7 +3133,6 @@ function handleAddReview(event, productId) {
                 showToast(`«${product.title}» додано в кошик`);
             }
         }
-
         function changeCartQty(index, delta) {
             if (!cart[index]) return;
             cart[index].qty += delta;
@@ -3149,8 +3148,49 @@ function handleAddReview(event, productId) {
             'SALE10': 10,
             'VIP15': 15
         };
+        const DAILYBOX_USED_PROMOS_KEY = 'dailybox_used_promos_v1';
 
         let activePromoCode = '';
+
+        function getUsedPromoCodes() {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(DAILYBOX_USED_PROMOS_KEY) || '[]');
+                return Array.isArray(parsed) ? parsed.map(c => String(c).toUpperCase()) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function isPromoCodeUsed(code) {
+            const normalized = String(code || '').trim().toUpperCase();
+            if (!normalized) return false;
+            return getUsedPromoCodes().includes(normalized);
+        }
+
+        function markPromoCodeAsUsed(code) {
+            const normalized = String(code || '').trim().toUpperCase();
+            if (!normalized) return;
+            const used = new Set(getUsedPromoCodes());
+            used.add(normalized);
+            localStorage.setItem(DAILYBOX_USED_PROMOS_KEY, JSON.stringify([...used]));
+        }
+
+        function consumeActivePromoCode() {
+            if (!activePromoCode) return;
+            markPromoCodeAsUsed(activePromoCode);
+            activePromoCode = '';
+            promoDiscountPercent = 0;
+
+            const input = document.getElementById('promoInput');
+            if (input) input.value = '';
+
+            const msgEl = document.getElementById('promoStatusMsg');
+            if (msgEl) {
+                msgEl.textContent = '';
+                msgEl.classList.add('hidden');
+            }
+            updateCartUI();
+        }
 
         function applyPromoCode() {
             const input = document.getElementById('promoInput');
@@ -3159,6 +3199,15 @@ function handleAddReview(event, productId) {
 
             const code = input.value.trim().toUpperCase();
             msgEl.classList.remove('hidden');
+
+            if (isPromoCodeUsed(code)) {
+                activePromoCode = '';
+                promoDiscountPercent = 0;
+                msgEl.className = "text-xs text-neonMagenta";
+                msgEl.textContent = `✕ Промокод ${code} вже був використаний.`;
+                updateCartUI();
+                return;
+            }
 
             const discountPct = DAILYBOX_PROMO_CODES[code] || 0;
 
@@ -3217,7 +3266,6 @@ function handleAddReview(event, productId) {
             } else {
                 discountRow.classList.add('hidden');
             }
-
             const listEl = document.getElementById('cartItemsList');
             const promoBox = document.getElementById('promoBox');
             const footer = document.getElementById('cartFooter');
@@ -3470,7 +3518,8 @@ function handleAddReview(event, productId) {
                 values: {
                     name,
                     phone: phoneEl ? phoneEl.value.trim() : "",
-                    city,
+
+                     city,
                     branch,
                     payment: document.getElementById("custPayment")?.value || "Накладений платіж при отриманні"
                 }
@@ -3478,38 +3527,17 @@ function handleAddReview(event, productId) {
         }
 
         function saveCustomerProfile(profile) {
+            if (!profile || typeof profile !== "object") return;
             try {
-                localStorage.setItem(CUSTOMER_PROFILE_KEY, JSON.stringify({
-                    name: profile.name,
-                    phone: profile.phone,
-                    city: profile.city,
-                    branch: profile.branch,
-                    payment: profile.payment
-                }));
-                toggleClearSavedProfileBtn(true);
-            } catch (_) {}
-        }
-
-        function restoreCustomerProfile() {
-            try {
-                const raw = localStorage.getItem(CUSTOMER_PROFILE_KEY);
-                if (!raw) return;
-                const saved = JSON.parse(raw);
-                if (!saved || typeof saved !== "object") return;
-
-                const nameEl = document.getElementById("custName");
-                const phoneEl = document.getElementById("custPhone");
-                const cityEl = document.getElementById("custCity");
-                const branchEl = document.getElementById("custBranch");
-                const paymentEl = document.getElementById("custPayment");
-
-                if (nameEl && !nameEl.value && saved.name) nameEl.value = saved.name;
-                if (phoneEl && !phoneEl.value && saved.phone) phoneEl.value = saved.phone;
-                if (cityEl && !cityEl.value && saved.city) cityEl.value = saved.city;
-                if (branchEl && !branchEl.value && saved.branch) branchEl.value = saved.branch;
-                if (paymentEl && saved.payment) paymentEl.value = saved.payment;
-
-                toggleClearSavedProfileBtn(Boolean(saved.name || saved.phone || saved.city || saved.branch));
+                const payload = {
+                    name: String(profile.name || "").trim(),
+                    phone: String(profile.phone || "").trim(),
+                    city: String(profile.city || "").trim(),
+                    branch: String(profile.branch || "").trim(),
+                    payment: String(profile.payment || "").trim()
+                };
+                localStorage.setItem(CUSTOMER_PROFILE_KEY, JSON.stringify(payload));
+                toggleClearSavedProfileBtn(Boolean(payload.name || payload.phone || payload.city || payload.branch));
             } catch (_) {}
         }
 
@@ -3549,6 +3577,37 @@ function handleAddReview(event, productId) {
             }
         });
 
+        function restoreCustomerProfile() {
+            try {
+                const raw = localStorage.getItem(CUSTOMER_PROFILE_KEY);
+                if (!raw) return;
+                const saved = JSON.parse(raw);
+                if (!saved || typeof saved !== "object") return;
+
+                const nameEl = document.getElementById("custName");
+                const phoneEl = document.getElementById("custPhone");
+                const cityEl = document.getElementById("custCity");
+                const branchEl = document.getElementById("custBranch");
+                const paymentEl = document.getElementById("custPayment");
+
+                if (nameEl && !nameEl.value && saved.name) nameEl.value = saved.name;
+                if (phoneEl && !phoneEl.value && saved.phone) phoneEl.value = saved.phone;
+                if (cityEl && !cityEl.value && saved.city) cityEl.value = saved.city;
+                if (branchEl && !branchEl.value && saved.branch) branchEl.value = saved.branch;
+                if (paymentEl && saved.payment) paymentEl.value = saved.payment;
+
+                toggleClearSavedProfileBtn(Boolean(saved.name || saved.phone || saved.city || saved.branch));
+            } catch (_) {}
+        }
+
+        function clearSavedCustomerProfile() {
+            try {
+            };
+            if (el) {
+                el.addEventListener("input", () => clearFieldError(id, errMap[id]));
+            }
+        });
+
         document.addEventListener("DOMContentLoaded", restoreCustomerProfile);
 
         async function submitOrder(e) {
@@ -3574,7 +3633,9 @@ function handleAddReview(event, productId) {
             if (submitBtnText) submitBtnText.textContent = "Відправляємо замовлення...";
 
             try {
-                const { finalTotal } = getCartTotals();
+                const { subtotal, discount, finalTotal } = getCartTotals();
+                const appliedCode = typeof activePromoCode === "string" ? activePromoCode : "";
+                const appliedPercent = Number(promoDiscountPercent) || 0;
                 const orderNum = `DB-${Math.floor(1000 + Math.random() * 9000)}`;
                 const generatedTtn = `20450${Math.floor(100000000 + Math.random() * 899999999)}`;
 
@@ -3586,6 +3647,10 @@ function handleAddReview(event, productId) {
                     city: values.city,
                     branch: values.branch,
                     payment: values.payment,
+                    subtotal,
+                    discount,
+                    promoCode: appliedCode,
+                    promoPercent: appliedPercent,
                     total: finalTotal,
                     status: "Прийнято в обробку • Готується до відправки",
                     ttn: generatedTtn,
@@ -3601,10 +3666,24 @@ function handleAddReview(event, productId) {
                 saveCustomerProfile(values);
                 orders.unshift(newOrder);
                 cart = [];
-                promoDiscountPercent = 0;
                 saveState();
-                updateCartUI();
-document.getElementById("receiptBox").innerHTML = `
+
+                if (typeof consumeActivePromoCode === "function") {
+                    consumeActivePromoCode();
+                } else {
+                    if (appliedCode && typeof markPromoCodeAsUsed === "function") {
+                        markPromoCodeAsUsed(appliedCode);
+                    }
+                    promoDiscountPercent = 0;
+                    if (typeof activePromoCode !== "undefined") activePromoCode = "";
+                    updateCartUI();
+                }
+
+                const safePromoCode = typeof escapeHtml === "function"
+                    ? escapeHtml(newOrder.promoCode)
+                    : String(newOrder.promoCode || "");
+
+                document.getElementById("receiptBox").innerHTML = `
                     <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs sm:text-sm font-semibold leading-relaxed text-left">
                         Замовлення прийняте, менеджер зв'яжеться з вами для підтвердження замовлення.
                     </div>
@@ -3622,7 +3701,14 @@ document.getElementById("receiptBox").innerHTML = `
                     </div>
                     <div class="flex justify-between">
                         <span class="text-slate-400">Оплата:</span>
-                        <span class="text-white">${newOrder.payment}</span></div>
+                        <span class="text-white">${newOrder.payment}</span>
+                    </div>
+                    ${newOrder.promoCode && newOrder.discount > 0 ? `
+                        <div class="flex justify-between text-emerald-400">
+                            <span>Промокод (${safePromoCode}, -${newOrder.promoPercent}%):</span>
+                            <span>-${newOrder.discount.toLocaleString("uk-UA")} ₴</span>
+                        </div>
+                    ` : ""}
                     <div class="flex justify-between pt-2 border-t border-white/10">
                         <span class="text-slate-400">Сума замовлення:</span>
                         <strong class="text-base text-emerald-400">${newOrder.total.toLocaleString("uk-UA")} ₴</strong>
@@ -3632,7 +3718,6 @@ document.getElementById("receiptBox").innerHTML = `
                 document.getElementById("trackNewOrderBtn").onclick = () => {
                     toggleCart(false);
                     openTrackModal(newOrder.id);
- 
                 };
 
                 if (typeof showToast === "function") {
@@ -3647,7 +3732,7 @@ document.getElementById("receiptBox").innerHTML = `
                 if (submitBtnText) submitBtnText.textContent = "Підтвердити замовлення";
             }
         }
-             
+
 // 9. ВІДСТЕЖЕННЯ ЗАМОВЛЕННЯ (TRACK ORDER MODAL)
         function openTrackModal(prefillId = '') {
             const modal = document.getElementById('trackModal');
