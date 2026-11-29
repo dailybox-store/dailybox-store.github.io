@@ -3337,9 +3337,8 @@ function handleAddReview(event, productId) {
             const footer = document.getElementById('cartFooter');
 
             itemsStep.classList.add('hidden');
-            checkoutStep.classList.add('hidden');
             successStep.classList.add('hidden');
-
+            checkoutStep.classList.add('hidden');
             if (step === 'items') {
                 itemsStep.classList.remove('hidden');
                 if (cart.length > 0) footer.classList.remove('hidden');
@@ -3350,8 +3349,9 @@ function handleAddReview(event, productId) {
                 successStep.classList.remove('hidden');
                 footer.classList.add('hidden');
             }
-            }
-            const TG_BOT_TOKEN = "8910050498:AAGpyNn-w3we0GGDhy8Eh3FO1bTO3gzQqKc";
+        }
+
+        const TG_BOT_TOKEN = "8910050498:AAGpyNn-w3we0GGDhy8Eh3FO1bTO3gzQqKc";
         const TG_CHAT_ID = "5568762413";
 
         function escapeTgHtml(value = "") {
@@ -3364,11 +3364,19 @@ function handleAddReview(event, productId) {
         async function sendOrderToTelegram(order) {
             const itemsList = (order.items || [])
                 .map((item, idx) => {
-                    const variantText = item.selectedVariant ? ` (${item.selectedVariant})` : "";
+                    const variantName = item.variant || item.selectedVariant;
+                    const variantText = variantName ? ` (${variantName})` : "";
                     const qty = item.qty || 1;
                     return `${idx + 1}. ${item.title}${variantText} × ${qty} — ${item.price * qty} грн`;
                 })
                 .join("\n") || "—";
+
+            const promoLines = order.promoCode && Number(order.discount) > 0
+                ? [
+                    `🏷 <b>Промокод:</b> <code>${escapeTgHtml(order.promoCode)}</code> (-${escapeTgHtml(String(order.promoPercent || 0))}%)`,
+                    `✂️ <b>Знижка:</b> -${escapeTgHtml(String(order.discount))} грн`
+                ]
+                : [];
 
             const message = [
                 "🛒 <b>Нове замовлення — DailyBox</b>",
@@ -3379,6 +3387,7 @@ function handleAddReview(event, productId) {
                 `📦 <b>Відділення / доставка:</b> ${escapeTgHtml(order.branch)}`,
                 `💳 <b>Оплата:</b> ${escapeTgHtml(order.payment)}`,
                 `🛍 <b>Товари:</b>\n${escapeTgHtml(itemsList)}`,
+                ...promoLines,
                 `💰 <b>Разом до сплати:</b> <b>${escapeTgHtml(String(order.total))} грн</b>`
             ].join("\n");
 
