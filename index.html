@@ -2700,10 +2700,111 @@ function renderProducts() {
 
             return items;
         }
-        // 6. ДЕТАЛЬНЕ МОДАЛЬНЕ ВІКНО ТОВАРУ (QUICK VIEW + ВАРІАНТИ + МІНІАТЮРИ + КУПИТИ В 1 КЛІК)
+        const DAILYBOX_REVIEWS_KEY = 'dailybox_custom_reviews_v1';
+
+function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+function getSavedReviewsMap() {
+    try {
+        return JSON.parse(localStorage.getItem(DAILYBOX_REVIEWS_KEY) || '{}');
+    } catch (e) {
+        return {};
+    }
+}
+
+function saveCustomReview(productId, review) {
+    const map = getSavedReviewsMap();
+    if (!Array.isArray(map[productId])) {
+        map[productId] = [];
+    }
+    map[productId].unshift(review);
+    localStorage.setItem(DAILYBOX_REVIEWS_KEY, JSON.stringify(map));
+}
+
+// Викликай цю функцію після завантаження масиву products (або перед рендером товару)
+function hydrateProductsWithSavedReviews(productsList) {
+    const map = getSavedReviewsMap();
+    return productsList.map(p => {
+        const saved = Array.isArray(map[p.id]) ? map[p.id] : [];
+        const baseReviews = Array.isArray(p.reviews) ? p.reviews : [];
+        // Уникаємо дублів за id відгуку
+        const existingIds = new Set(baseReviews.map(r => r.id));
+        const merged = [...saved.filter(r => !existingIds.has(r.id)), ...baseReviews];
+        return {
+            ...p,
+            reviews: merged,
+            reviewsCount: merged.length
+        };
+    });
+}
+
+function handleAddReview(event, productId) {
+    event.preventDefault();
+    const form = event.target;
+    const author = form.author.value.trim();
+    const rating = Number(form.rating.value) || 5;
+    const text = form.text.value.trim();
+
+    if (!author || !text) return;
+
+    const newReview = {
+        id: 'rev_' + Date.now(),
+        author,
+        rating,
+        text,
+        createdAt: new Date().toISOString()
+    };
+
+    saveCustomReview(productId, newReview);
+
+    // Оновлюємо масив products у пам'яті, якщо він доступний глобально
+    if (typeof products !== 'undefined' && Array.isArray(products)) {
+        const target = products.find(item => item.id === productId);
+        if (target) {
+            target.reviews = Array.isArray(target.reviews) ? target.reviews : [];
+            target.reviews.unshift(newReview);
+            target.reviewsCount = target.reviews.length;
+        }
+    }
+
+    form.reset();
+
+    // Перемальовуємо відкрите вікно/блок товару, якщо є функція рендеру
+    const updatedProduct = typeof products !== 'undefined'
+        ? products.find(item => item.id === productId)
+        : null;
+
+    if (typeof renderProductModal === 'function' && updatedProduct) {
+        renderProductModal(updatedProduct);
+    } else if (typeof openProductModal === 'function') {
+        openProductModal(productId);
+    } else if (typeof renderProducts === 'function') {
+        renderProducts();
+    }
+}
+ // 6. ДЕТАЛЬНЕ МОДАЛЬНЕ ВІКНО ТОВАРУ (QUICK VIEW + ВАРІАНТИ + МІНІАТЮРИ + КУПИТИ В 1 КЛІК)
         function openQuickView(id) {
             const product = products.find(p => p.id === id);
             if (!product) return;
+
+            // Підтягуємо збережені відгуки з localStorage, щоб вони залишались після оновлення сторінки
+            const savedMap = getSavedReviewsMap();
+            const savedForProduct = Array.isArray(savedMap[product.id]) ? savedMap[product.id] : [];
+            const baseReviews = Array.isArray(product.reviews) ? product.reviews : [];
+            const baseIds = new Set(baseReviews.map(r => r.id));
+            const mergedReviews = [
+                ...savedForProduct.filter(r => !baseIds.has(r.id)),
+                ...baseReviews
+            ];
+            product.reviews = mergedReviews;
+            product.reviewsCount = mergedReviews.length;
 
             currentQuickViewProduct = product;
             const disc = getDiscountPercent(product);
@@ -2742,7 +2843,6 @@ function renderProducts() {
                             <span>Збільшити</span>
                         </button>
                     </div>
-
                     ${galleryItems.length > 1 ? `
                         <div class="p-3 bg-darkBg/90 border-t border-white/10 flex items-center gap-2 overflow-x-auto" id="quickViewThumbs">
                             ${galleryItems.map((item, idx) => {
@@ -3616,6 +3716,7 @@ document.getElementById("receiptBox").innerHTML = `
             searchOrderById(raw);
         }
 
+    
         function copyTrackingNumber(ttn) {
             if (!ttn) return;
             const text = String(ttn).trim();
