@@ -3892,6 +3892,34 @@ async function submitOrder(e) {
         }
 // 9. ВІДСТЕЖЕННЯ ЗАМОВЛЕННЯ (TRACK ORDER MODAL + FIRESTORE SYNC)
         const FIRESTORE_RUN_QUERY_URL = "https://firestore.googleapis.com/v1/projects/dailybox-shop/databases/(default)/documents:runQuery";
+        let trackAutoRefreshTimer = null;
+        let lastTrackedSnapshot = { id: "", status: "", ttn: "" };
+
+        function stopTrackAutoRefresh() {
+            if (trackAutoRefreshTimer) {
+                clearInterval(trackAutoRefreshTimer);
+                trackAutoRefreshTimer = null;
+            }
+        }
+
+        function startTrackAutoRefresh(orderId) {
+            stopTrackAutoRefresh();
+            const clean = String(orderId || "").replace(/^#/, "").trim();
+            if (!clean) return;
+
+            trackAutoRefreshTimer = setInterval(() => {
+                const modal = document.getElementById("trackModal");
+                if (!modal || modal.classList.contains("hidden")) {
+                    stopTrackAutoRefresh();
+                    return;
+                }
+                const activeEl = document.activeElement;
+                if (activeEl && activeEl.id && activeEl.id.startsWith("ttnEditInput_")) {
+                    return;
+                }
+                searchOrderById(clean, { silent: true });
+            }, 20000);
+        }
 
         function normalizeTrackedOrder(raw) {
             if (!raw || typeof raw !== "object") return null;
@@ -4045,6 +4073,7 @@ async function submitOrder(e) {
             const hints = document.getElementById('recentOrdersHints');
             const resultBox = document.getElementById('trackResultBox');
 
+            stopTrackAutoRefresh();
             if (resultBox) resultBox.classList.add('hidden');
 
             if (hints) {
@@ -4073,6 +4102,7 @@ async function submitOrder(e) {
         }
 
         function closeTrackModal() {
+            stopTrackAutoRefresh();
             const modal = document.getElementById('trackModal');
             if (!modal) return;
             modal.classList.add('hidden');
@@ -4189,7 +4219,8 @@ async function submitOrder(e) {
                 const targetObj = cloudMatch || localMatch || { id: cleanId, orderNumber: cleanId };
                 const savedDocId = await patchOrderInFirestore(targetObj, { status: newStatus }, cleanId);
                 syncOrderStateEverywhere(cleanId, { status: newStatus }, savedDocId);
-                await searchOrderById(cleanId);
+                lastTrackedSnapshot = { id: cleanId, status: newStatus, ttn: targetObj.ttn || "" };
+                await searchOrderById(cleanId, { silent: true });
                 if (typeof showToast === 'function') showToast(`Статус #${cleanId} збережено у базі: ${newStatus}`);
             } catch (err) {
                 console.error(err);
@@ -4208,7 +4239,8 @@ async function submitOrder(e) {
                 const targetObj = cloudMatch || localMatch || { id: cleanId, orderNumber: cleanId };
                 const savedDocId = await patchOrderInFirestore(targetObj, { ttn: "" }, cleanId);
                 syncOrderStateEverywhere(cleanId, { ttn: "" }, savedDocId);
-                await searchOrderById(cleanId);
+                lastTrackedSnapshot = { id: cleanId, status: targetObj.status || "", ttn: "" };
+                await searchOrderById(cleanId, { silent: true });
                 if (typeof showToast === 'function') showToast(`ТТН для #${cleanId} скинуто у базі`);
             } catch (err) {
                 console.error(err);
@@ -4230,7 +4262,8 @@ async function submitOrder(e) {
                 const targetObj = cloudMatch || localMatch || { id: cleanId, orderNumber: cleanId };
                 const savedDocId = await patchOrderInFirestore(targetObj, { ttn: cleaned }, cleanId);
                 syncOrderStateEverywhere(cleanId, { ttn: cleaned }, savedDocId);
-                await searchOrderById(cleanId);
+                lastTrackedSnapshot = { id: cleanId, status: targetObj.status || "", ttn: cleaned };
+                await searchOrderById(cleanId, { silent: true });
                 if (typeof showToast === 'function') {
                     showToast(cleaned ? `Нову ТТН ${cleaned} збережено у базі` : `ТТН для #${cleanId} очищено у базі`);
                 }
@@ -4240,7 +4273,8 @@ async function submitOrder(e) {
             }
         }
 
-        async function searchOrderById(query) {
+        async function searchOrderById(query, options = {}) {
+            const { silent = false, manualRefresh = false } = options;
             const rawQuery = String(query || '').trim();
             const cleanId = rawQuery.replace(/^#/, '').toUpperCase();
             const cleanTtn = rawQuery.replace(/\D/g, '');
@@ -4250,6 +4284,7 @@ async function submitOrder(e) {
             if (!resultBox) return;
 
             if (!cleanId) {
+                stopTrackAutoRefresh();
                 resultBox.classList.remove('hidden');
                 resultBox.innerHTML = `
                     <p class="text-sm text-amber-400 font-semibold">Введіть номер замовлення або ТТН для пошуку.</p>
@@ -4258,12 +4293,14 @@ async function submitOrder(e) {
                 return;
             }
 
-            if (input) {
+            if (input && !silent) {
                 input.value = cleanId.startsWith('DB-') ? `#${cleanId}` : rawQuery;
             }
 
             resultBox.classList.remove('hidden');
-            resultBox.innerHTML = `<p class="text-xs text-slate-400">Пошук замовлення у базі...</p>`;
+            if (!silent) {
+                resultBox.innerHTML = `<p class="text-xs text-slate-400">Пошук замовлення у базі...</p>`;
+            }
 
             // 1. Спершу шукаємо у Firestore (щоб отримати найсвіжіший статус і ТТН)
             let found = await queryOrderFromFirestore(cleanId, cleanTtn);
@@ -4294,12 +4331,32 @@ async function submitOrder(e) {
             }
 
             if (!found) {
+                stopTrackAutoRefresh();
                 resultBox.innerHTML = `
                     <p class="text-sm text-neonMagenta font-semibold">Замовлення «${cleanId}» не знайдено.</p>
                     <p class="text-xs text-slate-400">Перевірте правильність номера замовлення чи ТТН або оформіть нове замовлення в кошику.</p>
                 `;
                 return;
             }
+
+            const safeTtn = String(found.ttn || '').trim();
+            const isSameOrder = lastTrackedSnapshot.id === String(found.id).toUpperCase();
+            const hasStatusChanged = isSameOrder && lastTrackedSnapshot.status !== found.status;
+            const hasTtnChanged = isSameOrder && lastTrackedSnapshot.ttn !== safeTtn;
+
+            if ((hasStatusChanged || hasTtnChanged) && typeof showToast === 'function') {
+                showToast(`Статус замовлення #${found.id} оновлено!`);
+            } else if (manualRefresh && typeof showToast === 'function') {
+                showToast(`Дані замовлення #${found.id} актуальні`);
+            }
+
+            lastTrackedSnapshot = {
+                id: String(found.id).toUpperCase(),
+                status: found.status,
+                ttn: safeTtn
+            };
+
+            startTrackAutoRefresh(found.id);
 
             const itemsText = Array.isArray(found.items)
                 ? found.items.map(i => {
@@ -4308,7 +4365,6 @@ async function submitOrder(e) {
                 }).join(', ')
                 : '';
 
-            const safeTtn = String(found.ttn || '').trim();
             const isShipped = String(found.status || '').toLowerCase().includes('відправлен');
             const ownerControlsHtml = isOwnerModeActive()
                 ? `
@@ -4381,7 +4437,17 @@ async function submitOrder(e) {
 
             resultBox.innerHTML = `
                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
-                    <span class="font-mono font-black text-neonCyan text-base">#${found.id}</span>
+                    <div class="flex items-center gap-2">
+                        <span class="font-mono font-black text-neonCyan text-base">#${found.id}</span>
+                        <button
+                            type="button"
+                            onclick="searchOrderById('${found.id}', { manualRefresh: true })"
+                            class="px-2 py-0.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white border border-white/10 text-[11px] font-semibold transition-colors"
+                            title="Перевірити оновлення статусу"
+                        >
+                            Оновити
+                        </button>
+                    </div>
                     <span class="text-xs px-2.5 py-1 rounded-lg ${isShipped ? 'bg-neonCyan/15 text-neonCyan' : 'bg-emerald-500/15 text-emerald-400'} font-bold">
                         ${found.status}
                     </span>
