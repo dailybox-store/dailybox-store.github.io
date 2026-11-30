@@ -656,8 +656,7 @@
     </section>
 
     </main>
-
-    <!-- ФУТЕР -->
+<!-- ФУТЕР -->
     <footer class="relative z-10 border-t border-darkBorder bg-darkCard pt-12 pb-8">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-darkBorder">
@@ -685,10 +684,11 @@
                     <ul class="space-y-2.5 text-sm text-slate-400">
                         <li><button onclick="openTrackModal()" class="hover:text-neonCyan transition-colors">Відстежити замовлення (ТТН)</button></li>
                         <li><button onclick="openWishlistModal()" class="hover:text-neonMagenta transition-colors">Список обраного</button></li>
-                        <li><button onclick="openAdminModal()" class="hover:text-purple-400 transition-colors">Кабінет дропшипера (Додати товар)</button></li>
+                        <li id="ownerAdminNavItem" class="hidden"><button onclick="openAdminModal()" class="hover:text-purple-400 transition-colors">Кабінет дропшипера (Додати товар)</button></li>
                     </ul>
                 </div>
-                 <div>
+
+                <div>
                     <h4 class="font-bold text-white mb-3.5 text-sm uppercase tracking-wider">Контакти та графік</h4>
                     <p class="text-sm text-slate-400">Прийом замовлень: 24/7 онлайн</p>
                     <p class="text-sm text-slate-400 mt-1">Підтримка: Пн–Нд, 09:00 – 21:00</p>
@@ -708,9 +708,6 @@
                         </a>
                     </div>
                 </div>
-               
-                    </div>
-                </div>
             </div>
 
             <div class="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
@@ -719,7 +716,6 @@
             </div>
         </div>
     </footer>
-
     <!-- ===================================================================== -->
     <!-- МОДАЛЬНІ ВІКНА ТА ВИЇЗНІ ПАНЕЛІ                                       -->
     <!-- ===================================================================== -->
