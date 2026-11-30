@@ -4056,9 +4056,46 @@ function handleAddReview(event, productId) {
                 ${ownerControlsHtml}
             `;
         }
+// 10. МІНІ-АДМІНКА ДРОПШИПЕРА (ДОДАВАННЯ ВЛАСНОГО ТОВАРУ + МАРЖА)
+        const OWNER_ACCESS_KEY = "dailybox_owner_granted_v1";
+        const OWNER_ACCESS_CODE = "db-owner-2026"; // <-- Заміни на свій секретний код
 
-        // 10. МІНІ-АДМІНКА ДРОПШИПЕРА (ДОДАВАННЯ ВЛАСНОГО ТОВАРУ + МАРЖА)
+        function hasOwnerAccess() {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                if (params.get("owner") === OWNER_ACCESS_CODE) {
+                    localStorage.setItem(OWNER_ACCESS_KEY, "1");
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                    return true;
+                }
+                return localStorage.getItem(OWNER_ACCESS_KEY) === "1";
+            } catch (_) {
+                return false;
+            }
+        }
+
+        function syncOwnerUiVisibility() {
+            const btn = document.getElementById("ownerAdminBtn");
+            if (btn) {
+                btn.classList.toggle("hidden", !hasOwnerAccess());
+            }
+        }
+
         function openAdminModal() {
+            if (!hasOwnerAccess()) {
+                const enteredCode = prompt("Введіть код доступу до Кабінету дропшипера:");
+                if (enteredCode === null) return;
+                if (enteredCode !== OWNER_ACCESS_CODE) {
+                    showToast("Невірний код доступу");
+                    return;
+                }
+                try {
+                    localStorage.setItem(OWNER_ACCESS_KEY, "1");
+                } catch (_) {}
+            }
+
+            syncOwnerUiVisibility();
+
             const modal = document.getElementById('adminModal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -4147,6 +4184,7 @@ function handleAddReview(event, productId) {
             showToast("Вітрину повернуто до стандартного каталогу");
         }
 
+        document.addEventListener("DOMContentLoaded", syncOwnerUiVisibility);
         // 11. АКОРДЕОН ЧАСТИХ ПИТАНЬ (FAQ)
         function toggleFaq(index) {
             const contents = document.querySelectorAll('.faq-content');
