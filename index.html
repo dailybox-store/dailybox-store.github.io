@@ -989,7 +989,7 @@
             <div id="trackResultBox" class="hidden p-4 rounded-2xl bg-darkBg border border-white/10 space-y-3"></div>
         </div>
     </div>
-<!-- 6. МОДАЛЬНЕ ВІКНО: КАБІНЕТ ДРОПШИПЕРА (ДОДАТИ / РЕДАГУВАТИ / ВИДАЛИТИ / ЕКСПОРТ) -->
+<!-- 6. МОДАЛЬНЕ ВІКНО: КАБІНЕТ ДРОПШИПЕРА (ДОДАТИ / РЕДАГУВАТИ / ВИДАЛИТИ / ЗАМОВЛЕННЯ / ЕКСПОРТ) -->
     <div id="adminModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm overflow-y-auto">
         <div class="relative w-full max-w-2xl bg-darkCard border border-purple-500/40 rounded-3xl shadow-2xl overflow-hidden my-auto">
             <!-- Шапка модалки -->
@@ -1000,7 +1000,7 @@
                     </div>
                     <div>
                         <h3 class="text-lg font-extrabold text-white">Кабінет дропшипера</h3>
-                        <p class="text-xs text-slate-400">Додавання, редагування, видалення та експорт каталогу</p>
+                        <p class="text-xs text-slate-400">Каталог, замовлення клієнтів та експорт даних</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeAdminModal()" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors">
@@ -1015,6 +1015,9 @@
                 </button>
                 <button type="button" id="tab-edit" onclick="switchAdminTab('edit')" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/5 transition-colors cursor-pointer">
                     Мої товари (<span id="adminCustomCount">0</span>)
+                </button>
+                <button type="button" id="tab-orders" onclick="switchAdminTab('orders')" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/5 transition-colors cursor-pointer">
+                    Замовлення (<span id="adminOrdersCount">0</span>)
                 </button>
                 <button type="button" id="tab-export" onclick="switchAdminTab('export')" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/5 transition-colors cursor-pointer">
                     Експорт для GitHub
@@ -1122,7 +1125,7 @@
             <div id="adminEditTabPane" class="hidden p-6 space-y-4 max-h-[75vh] overflow-y-auto">
                 <div id="adminProductsList" class="space-y-2.5"></div>
                 <div class="pt-3 border-t border-darkBorder flex justify-between items-center">
-                    <span class="text-xs text-slate-400">Товари зберігаються у вашому браузері</span>
+                    <span class="text-xs text-slate-400">Товари синхронізуються з Firestore</span>
                     <button type="button" onclick="resetCustomProducts()"
                         class="text-xs text-slate-400 hover:text-neonMagenta underline cursor-pointer">
                         Скинути додані товари
@@ -1130,7 +1133,21 @@
                 </div>
             </div>
 
-            <!-- ВКЛАДКА 3: ЕКСПОРТ ДЛЯ ВСТАВКИ В INDEX.HTML -->
+            <!-- ВКЛАДКА 3: ЗАМОВЛЕННЯ З FIRESTORE -->
+            <div id="adminOrdersTabPane" class="hidden p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs text-slate-400">Заявки покупців із бази Firestore (`orders`)</span>
+                    <button type="button" onclick="refreshAdminOrders()"
+                        class="px-3 py-1.5 rounded-lg bg-neonCyan/15 hover:bg-neonCyan/25 text-neonCyan text-xs font-bold transition-colors cursor-pointer">
+                        Оновити список
+                    </button>
+                </div>
+                <div id="adminOrdersList" class="space-y-3">
+                    <p class="text-sm text-slate-400 text-center py-6">Завантаження замовлень...</p>
+                </div>
+            </div>
+
+            <!-- ВКЛАДКА 4: ЕКСПОРТ ДЛЯ ВСТАВКИ В INDEX.HTML -->
             <div id="adminExportTabPane" class="hidden p-6 space-y-4 max-h-[75vh] overflow-y-auto">
                 <p class="text-xs text-slate-300 leading-relaxed">
                     Щоб додані товари бачили <strong>усі покупці з будь-яких пристроїв</strong>, скопіюй цей масив і додай його в масив <code class="text-neonCyan">defaultProducts</code> у файлі <code class="text-neonCyan">index.html</code> на GitHub.
@@ -1154,7 +1171,6 @@
             </div>
         </div>
     </div>
-
     <!-- СПЛИВАЮЧЕ СПОВІЩЕННЯ (TOAST) -->
     <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-4 transition-all duration-300">
         <div class="flex items-center gap-2.5 px-5 py-3 rounded-2xl bg-darkCard border border-neonCyan/60 shadow-neon-cyan text-sm font-semibold text-white">
