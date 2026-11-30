@@ -4420,9 +4420,18 @@ async function submitOrder(e) {
 
         async function submitOrderToFirestore(orderData) {
             const payload = {
+                orderNumber: String(orderData.orderNumber || "").trim(),
                 customerName: String(orderData.customerName || "").trim(),
                 customerPhone: String(orderData.customerPhone || "").trim(),
+                city: String(orderData.city || "").trim(),
+                branch: String(orderData.branch || "").trim(),
                 cityOrBranch: String(orderData.cityOrBranch || orderData.delivery || "").trim(),
+                payment: String(orderData.payment || "").trim(),
+                subtotal: Number(orderData.subtotal) || 0,
+                discount: Number(orderData.discount) || 0,
+                promoCode: String(orderData.promoCode || "").trim(),
+                promoPercent: Number(orderData.promoPercent) || 0,
+                ttn: String(orderData.ttn || "").trim(),
                 comment: String(orderData.comment || "").trim(),
                 items: Array.isArray(orderData.items) ? orderData.items : [],
                 total: Number(orderData.total) || 0,
@@ -4451,10 +4460,123 @@ async function submitOrder(e) {
             return firestoreDocToOrder(created);
         }
 
+        function updateAdminOrdersBadge() {
+            const badge = document.getElementById("adminOrdersCount");
+            if (badge) badge.textContent = Array.isArray(adminOrders) ? adminOrders.length : 0;
+        }
+
+        function formatOrderDate(ts) {
+            if (!ts) return "—";
+            const d = new Date(Number(ts));
+            if (Number.isNaN(d.getTime())) return String(ts);
+            return d.toLocaleString("uk-UA", {
+                day: "2-digit",
+                month: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit"
+            });
+        }
+
+        function renderAdminOrdersList() {
+            const listEl = document.getElementById("adminOrdersList");
+            updateAdminOrdersBadge();
+            if (!listEl) return;
+
+            if (!Array.isArray(adminOrders) || adminOrders.length === 0) {
+                listEl.innerHTML = '<p class="text-sm text-slate-400 text-center py-6">Замовлень у базі поки немає.</p>';
+                return;
+            }
+
+            listEl.innerHTML = adminOrders.map((o, idx) => {
+                const orderCode = o.orderNumber || o.id || o.firestoreId || `#${idx + 1}`;
+                const customer = o.customerName || o.customer || "Клієнт";
+                const phone = o.customerPhone || o.phone || "—";
+                const delivery = o.cityOrBranch || [o.city ? `м. ${o.city}` : "", o.branch || ""].filter(Boolean).join(", ") || "—";
+                const payment = o.payment || "—";
+                const total = Number(o.total) || 0;
+                const itemsArr = Array.isArray(o.items) ? o.items : [];
+                const itemsSummary = itemsArr.length > 0
+                    ? itemsArr.map(it => `${it.title || it.name || "Товар"} ×${it.qty || it.quantity || 1}`).join(", ")
+                    : "Позиції не вказано";
+
+                return `
+                    <div class="p-4 rounded-2xl bg-darkBg border border-darkBorder space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono text-xs font-extrabold text-neonCyan">${orderCode}</span>
+                                <span class="text-[11px] text-slate-400">${formatOrderDate(o.createdAt)}</span>
+                            </div>
+                            <span class="text-sm font-black text-emerald-400">${total.toLocaleString("uk-UA")} ₴</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                            <div><span class="text-slate-400">Клієнт:</span> <strong class="text-white">${customer}</strong></div>
+                            <div><span class="text-slate-400">Телефон:</span> <span class="text-white font-mono">${phone}</span></div>
+                            <div class="sm:col-span-2"><span class="text-slate-400">Доставка:</span> <span class="text-slate-200">${delivery}</span></div>
+                            <div class="sm:col-span-2"><span class="text-slate-400">Оплата:</span> <span class="text-slate-200">${payment}</span></div>
+                        </div>
+
+                        <div class="text-xs text-slate-300 bg-white/[0.03] rounded-xl p-2.5 border border-white/5">
+                            <span class="text-slate-400">Товари:</span> ${itemsSummary}
+                        </div>
+
+                        <div class="flex items-center justify-between pt-1">
+                            <span class="text-[11px] text-purple-300">${o.status || "Нове"}</span>
+                            <button type="button" onclick="copyOrderForSupplier(${idx})"
+                                class="px-3 py-1 rounded-lg bg-white/5 hover:bg-neonCyan/20 text-slate-200 hover:text-neonCyan text-xs font-bold transition-colors cursor-pointer">
+                                Копіювати для дропу
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function copyOrderForSupplier(index) {
+            const o = adminOrders[index];
+            if (!o) return;
+            const orderCode = o.orderNumber || o.id || "";
+            const customer = o.customerName || o.customer || "";
+            const phone = o.customerPhone || o.phone || "";
+            const delivery = o.cityOrBranch || [o.city ? `м. ${o.city}` : "", o.branch || ""].filter(Boolean).join(", ") || "";
+            const payment = o.payment || "";
+            const total = Number(o.total) || 0;
+            const itemsText = Array.isArray(o.items)
+                ? o.items.map(it => `- ${it.title || it.name || "Товар"} (${it.qty || it.quantity || 1} шт., ${it.price || 0} ₴)`).join("\n")
+                : "";
+
+            const text = [
+                `Замовлення: ${orderCode}`,
+                `ПІБ: ${customer}`,
+                `Тел: ${phone}`,
+                `Доставка: ${delivery}`,
+                `Оплата: ${payment}`,
+                `Сума: ${total} ₴`,
+                itemsText ? `Товари:\n${itemsText}` : ""
+            ].filter(Boolean).join("\n");
+
+            navigator.clipboard.writeText(text).then(() => {
+                if (typeof showToast === "function") showToast("Дані замовлення скопійовано!");
+            });
+        }
+
+        async function refreshAdminOrders() {
+            const listEl = document.getElementById("adminOrdersList");
+            if (listEl) {
+                listEl.innerHTML = '<p class="text-sm text-slate-400 text-center py-6">Оновлення замовлень...</p>';
+            }
+            await loadOrdersFromFirestore();
+            renderAdminOrdersList();
+        }
+
         async function loadOrdersFromFirestore() {
             try {
                 const token = await getValidOwnerIdToken(false);
-                if (!token) return [];
+                if (!token) {
+                    adminOrders = [];
+                    updateAdminOrdersBadge();
+                    return [];
+                }
 
                 const res = await fetch(`${FIRESTORE_ORDERS_URL}?pageSize=100`, {
                     headers: {
@@ -4465,12 +4587,14 @@ async function submitOrder(e) {
                 const data = await res.json();
                 if (!Array.isArray(data.documents)) {
                     adminOrders = [];
+                    renderAdminOrdersList();
                     return [];
                 }
 
                 adminOrders = data.documents
                     .map(firestoreDocToOrder)
                     .sort((a, b) => (Number(b.createdAt || 0)) - (Number(a.createdAt || 0)));
+                renderAdminOrdersList();
                 return adminOrders;
             } catch (err) {
                 console.warn("Orders load warning:", err);
@@ -4539,10 +4663,11 @@ async function submitOrder(e) {
         }
 
         function switchAdminTab(tabName) {
-            const tabs = ["add", "edit", "export"];
+            const tabs = ["add", "edit", "orders", "export"];
             const panes = {
                 add: document.getElementById("adminAddProductForm"),
                 edit: document.getElementById("adminEditTabPane"),
+                orders: document.getElementById("adminOrdersTabPane"),
                 export: document.getElementById("adminExportTabPane")
             };
 
@@ -4561,8 +4686,9 @@ async function submitOrder(e) {
             });
 
             if (tabName === "edit") updateAdminEditList();
+            if (tabName === "orders") refreshAdminOrders();
             if (tabName === "export") exportAdminCatalogAsJson("custom");
-            lucide.createIcons();
+            if (typeof lucide !== "undefined") lucide.createIcons();
         }
 
         function calculateAdminMargin() {
