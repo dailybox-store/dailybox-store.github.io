@@ -2730,22 +2730,31 @@ function renderProducts() {
             if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 // Допоміжна функція: збирає унікальний список пар [назваВаріанта, шляхДоФото]
-        function getProductGalleryItems(product) {
+function getProductGalleryItems(product) {
             const items = [];
             const seenSrc = new Set();
 
-            if (product.variantImages && typeof product.variantImages === 'object') {
-                Object.entries(product.variantImages).forEach(([label, src]) => {
-                    if (src && !seenSrc.has(src)) {
-                        seenSrc.add(src);
-                        items.push({ label, src });
-                    }
+            const addItem = (src, label) => {
+                if (typeof src === "string" && src.trim() && !seenSrc.has(src)) {
+                    seenSrc.add(src);
+                    items.push({ label, src });
+                }
+            };
+
+            if (product.image) {
+                addItem(product.image, (product.variants && product.variants[0]) || "Фото 1");
+            }
+
+            if (Array.isArray(product.gallery)) {
+                product.gallery.forEach((src, idx) => {
+                    addItem(src, (product.variants && product.variants[idx]) || `Фото ${idx + 1}`);
                 });
             }
 
-            if (product.image && !seenSrc.has(product.image)) {
-                seenSrc.add(product.image);
-                items.unshift({ label: (product.variants && product.variants[0]) || "Основне фото", src: product.image });
+            if (product.variantImages && typeof product.variantImages === "object") {
+                Object.entries(product.variantImages).forEach(([label, src]) => {
+                    addItem(src, label);
+                });
             }
 
             return items;
@@ -2839,14 +2848,19 @@ function handleAddReview(event, productId) {
         renderProducts();
     }
 }
+    
+                
  // 6. ДЕТАЛЬНЕ МОДАЛЬНЕ ВІКНО ТОВАРУ (QUICK VIEW + ВАРІАНТИ + МІНІАТЮРИ + КУПИТИ В 1 КЛІК)
-        function openQuickView(id) {
-            const product = products.find(p => p.id === id);
+         function openQuickView(id) {
+            const product = products.find(p => String(p.id) === String(id) || String(p.firestoreId) === String(id));
             if (!product) return;
 
             // Підтягуємо збережені відгуки з localStorage, щоб вони залишались після оновлення сторінки
             const savedMap = getSavedReviewsMap();
-            const savedForProduct = Array.isArray(savedMap[product.id]) ? savedMap[product.id] : [];
+            const reviewKey = product.firestoreId || product.id;
+            const savedForProduct = Array.isArray(savedMap[reviewKey])
+                ? savedMap[reviewKey]
+                : (Array.isArray(savedMap[product.id]) ? savedMap[product.id] : []);
             const baseReviews = Array.isArray(product.reviews) ? product.reviews : [];
             const baseIds = new Set(baseReviews.map(r => r.id));
             const mergedReviews = [
@@ -2860,8 +2874,10 @@ function handleAddReview(event, productId) {
             const disc = getDiscountPercent(product);
             const variants = product.variants && product.variants.length > 0 ? product.variants : ["Стандарт"];
             selectedModalVariant = variants[0];
-            const initialImg = (product.variantImages && product.variantImages[selectedModalVariant]) || product.image;
             const galleryItems = getProductGalleryItems(product);
+            const initialImg = (galleryItems[0] && galleryItems[0].src)
+                || (product.variantImages && product.variantImages[selectedModalVariant])
+                || product.image;
 
             const content = document.getElementById('quickViewContent');
             content.innerHTML = `
@@ -2871,7 +2887,7 @@ function handleAddReview(event, productId) {
                         <img 
                             id="quickViewMainImg"
                             src="${initialImg}" 
-                            alt="${product.title}" 
+                            alt="${escapeHtml(product.title)}" 
                             onclick="event.stopPropagation(); openLightbox(this.src)"
                             onerror="this.src='https://placehold.co/600x600/111520/00f0ff?text=DailyBox'"
                             class="w-full h-full object-cover cursor-zoom-in transition-transform duration-300 group-hover:scale-[1.02]"
@@ -2879,13 +2895,13 @@ function handleAddReview(event, productId) {
                         <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-darkCard/60 via-transparent to-transparent"></div>
                         <div class="absolute top-4 left-4 flex gap-2 z-10">
                             <span class="px-3 py-1 rounded-lg text-xs font-extrabold bg-darkBg/85 text-neonCyan border border-neonCyan/30">
-                                ${product.badge}
+                                ${escapeHtml(product.badge)}
                             </span>
                             ${disc > 0 ? `<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-neonMagenta text-white">-${disc}%</span>` : ''}
                         </div>
                         <button 
                             type="button"
-                            onclick="event.stopPropagation(); const qImg = document.getElementById('quickViewMainImg'); openLightbox(qImg ? qImg.src : '${initialImg}');" 
+                            onclick="event.stopPropagation(); const qImg = document.getElementById('quickViewMainImg'); openLightbox(qImg ? qImg.src : ${JSON.stringify(initialImg)});" 
                             class="absolute bottom-3 right-3 px-3 py-1.5 rounded-xl bg-darkBg/85 hover:bg-white/20 text-white border border-white/15 text-xs font-bold flex items-center gap-1.5 backdrop-blur-md transition-all cursor-zoom-in z-10"
                             title="Відкрити фото на весь екран"
                         >
@@ -2896,24 +2912,23 @@ function handleAddReview(event, productId) {
                     ${galleryItems.length > 1 ? `
                         <div class="p-3 bg-darkBg/90 border-t border-white/10 flex items-center gap-2 overflow-x-auto" id="quickViewThumbs">
                             ${galleryItems.map((item, idx) => {
-                                const isActive = item.src === initialImg || idx === 0;
+                                const isActive = idx === 0;
                                 return `
                                     <button
                                         type="button"
                                         data-thumb-src="${item.src}"
-                                        data-thumb-variant="${decodeURIComponent(encodeURIComponent(item.label))}"
+                                        data-thumb-variant="${encodeURIComponent(item.label)}"
                                         onclick="event.stopPropagation(); selectQuickViewThumb(decodeURIComponent(this.dataset.thumbVariant), this.dataset.thumbSrc, this)"
-                                        title="${item.label}"
+                                        title="${escapeHtml(item.label)}"
                                         class="qv-thumb relative w-14 h-14 rounded-xl overflow-hidden shrink-0 border-2 transition-all ${isActive ? 'border-neonCyan ring-2 ring-neonCyan/30' : 'border-white/15 opacity-75 hover:opacity-100 hover:border-white/40'}"
                                     >
-                                        <img src="${item.src}" alt="${item.label}" class="w-full h-full object-cover">
+                                        <img src="${item.src}" alt="${escapeHtml(item.label)}" class="w-full h-full object-cover">
                                     </button>
                                 `;
                             }).join('')}
                         </div>
                     ` : ''}
                 </div>
-
                 <!-- Права частина: Деталі, Варіанти, Відгуки -->
                 <div class="md:col-span-7 p-6 sm:p-7 flex flex-col justify-between space-y-5 max-h-[85vh] overflow-y-auto">
                     <div class="space-y-4">
