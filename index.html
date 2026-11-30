@@ -4142,12 +4142,122 @@ function handleAddReview(event, productId) {
                 ${ownerControlsHtml}
             `;
         }
-// 10. МІНІ-АДМІНКА ДРОПШИПЕРА (ДОДАВАННЯ, РЕДАГУВАННЯ, ВИДАЛЕННЯ ТА ЕКСПОРТ)
+// 10. МІНІ-АДМІНКА ДРОПШИПЕРА (FIREBASE FIRESTORE + РЕДАГУВАННЯ + ВИДАЛЕННЯ)
         const OWNER_ACCESS_KEY = "dailybox_owner_granted_v1";
-        const OWNER_ACCESS_CODE = "db-owner-2026";// <-- Впиши свій секретний код власника 
+        const OWNER_ACCESS_CODE = "db-owner-2026"; // <-- Свій секретний код власника
+        const FIRESTORE_PRODUCTS_URL = "https://firestore.googleapis.com/v1/projects/dailybox-shop/databases/(default)/documents/products";
 
         let adminTempPhotos = [];
         let editingAdminProductId = null;
+
+        function toFirestoreValue(val) {
+            if (val === null || val === undefined) return { nullValue: null };
+            if (typeof val === "boolean") return { booleanValue: val };
+            if (typeof val === "number") {
+                return Number.isInteger(val) ? { integerValue: String(val) } : { doubleValue: val };
+            }
+            if (typeof val === "string") return { stringValue: val };
+            if (Array.isArray(val)) {
+                return { arrayValue: { values: val.map(toFirestoreValue) } };
+            }
+            if (typeof val === "object") {
+                const fields = {};
+                Object.entries(val).forEach(([k, v]) => {
+                    fields[k] = toFirestoreValue(v);
+                });
+                return { mapValue: { fields } };
+            }
+            return { stringValue: String(val) };
+        }
+
+        function fromFirestoreValue(fsVal) {
+            if (!fsVal || typeof fsVal !== "object") return null;
+            if ("stringValue" in fsVal) return fsVal.stringValue;
+            if ("integerValue" in fsVal) return Number(fsVal.integerValue);
+            if ("doubleValue" in fsVal) return Number(fsVal.doubleValue);
+            if ("booleanValue" in fsVal) return fsVal.booleanValue;
+            if ("nullValue" in fsVal) return null;
+            if ("arrayValue" in fsVal) {
+                return (fsVal.arrayValue.values || []).map(fromFirestoreValue);
+            }
+            if ("mapValue" in fsVal) {
+                const obj = {};
+                Object.entries(fsVal.mapValue.fields || {}).forEach(([k, v]) => {
+                    obj[k] = fromFirestoreValue(v);
+                });
+                return obj;
+            }
+            return null;
+        }
+
+        function firestoreDocToProduct(doc) {
+            const fields = doc.fields || {};
+            const prod = {};
+            Object.entries(fields).forEach(([k, v]) => {
+                prod[k] = fromFirestoreValue(v);
+            });
+            const docIdFromName = doc.name ? doc.name.split("/").pop() : null;
+            prod.firestoreId = docIdFromName;
+            if (!prod.id) prod.id = docIdFromName || Date.now();
+            return prod;
+        }
+
+        async function saveProductToFirestore(productObj) {
+            const body = {
+                fields: Object.fromEntries(
+                    Object.entries(productObj).map(([k, v]) => [k, toFirestoreValue(v)])
+                )
+            };
+
+            if (productObj.firestoreId) {
+                const res = await fetch(`${FIRESTORE_PRODUCTS_URL}/${encodeURIComponent(productObj.firestoreId)}`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(body)
+                });
+                if (!res.ok) throw new Error("Не вдалося оновити товар у Firestore");
+                const updated = await res.json();
+                return firestoreDocToProduct(updated);
+            } else {
+                const res = await fetch(FIRESTORE_PRODUCTS_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(body)
+                });
+                if (!res.ok) throw new Error("Не вдалося зберегти товар у Firestore");
+                const created = await res.json();
+                return firestoreDocToProduct(created);
+            }
+        }
+
+        async function deleteProductFromFirestore(firestoreId) {
+            if (!firestoreId) return;
+            const res = await fetch(`${FIRESTORE_PRODUCTS_URL}/${encodeURIComponent(firestoreId)}`, {
+                method: "DELETE"
+            });
+            if (!res.ok) throw new Error("Не вдалося видалити товар з Firestore");
+        }
+
+        async function loadProductsFromFirestore() {
+            try {
+                const res = await fetch(`${FIRESTORE_PRODUCTS_URL}?pageSize=100`);
+                if (!res.ok) return;
+                const data = await res.json();
+                if (!Array.isArray(data.documents)) return;
+
+                const cloudList = data.documents
+                    .map(firestoreDocToProduct)
+                    .sort((a, b) => (Number(b.createdAt || b.id || 0)) - (Number(a.createdAt || a.id || 0)));
+
+                customProducts = cloudList;
+                products = [...customProducts, ...defaultProducts];
+                if (typeof saveState === "function") saveState();
+                if (typeof renderProducts === "function") renderProducts();
+                updateAdminEditList();
+            } catch (err) {
+                console.warn("Firestore sync warning:", err);
+            }
+        }
 
         function hasOwnerAccess() {
             try {
@@ -4250,11 +4360,11 @@ function handleAddReview(event, productId) {
             renderAdminTempThumbs();
             if (!input || !input.files || input.files.length === 0) return;
 
-            Array.from(input.files).slice(0, 5).forEach(file => {
+            Array.from(input.files).slice(0, 4).forEach(file => {
                 if (!file.type.startsWith("image/")) return;
                 const reader = new FileReader();
                 reader.onload = function(e) {
-                    compressAdminImage(e.target.result, 800, 800).then(compressed => {
+                    compressAdminImage(e.target.result, 750, 750).then(compressed => {
                         adminTempPhotos.push(compressed);
                         renderAdminTempThumbs();
                     });
@@ -4279,7 +4389,7 @@ function handleAddReview(event, productId) {
                     canvas.width = w;
                     canvas.height = h;
                     canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-                    resolve(canvas.toDataURL("image/jpeg", 0.82));
+                    resolve(canvas.toDataURL("image/jpeg", 0.72));
                 };
             });
         }
@@ -4314,6 +4424,7 @@ function handleAddReview(event, productId) {
 
             const submitBtn = document.getElementById("adminSubmitBtn");
             if (submitBtn) {
+                submitBtn.disabled = false;
                 submitBtn.innerHTML = '<i data-lucide="save" class="w-4 h-4"></i> Зберегти товар на вітрину';
             }
             const cancelBtn = document.getElementById("adminCancelEditBtn");
@@ -4321,45 +4432,71 @@ function handleAddReview(event, productId) {
             lucide.createIcons();
         }
 
-        document.getElementById("adminAddProductForm")?.addEventListener("submit", function(e) {
+        document.getElementById("adminAddProductForm")?.addEventListener("submit", async function(e) {
             e.preventDefault();
 
-            const title = document.getElementById("adminTitle").value.trim();
-            const category = document.getElementById("adminCategory").value;
-            const dropPrice = Number(document.getElementById("adminDropPrice").value) || 0;
-            const sellPrice = Number(document.getElementById("adminSellPrice").value);
-            const oldPrice = Number(document.getElementById("adminOldPrice").value) || null;
-            const customImgUrl = document.getElementById("adminImage").value.trim();
-            const badge = document.getElementById("adminBadge").value.trim() || "НОВИНКА ДРОПУ";
-            const variantsRaw = document.getElementById("adminVariants").value.trim();
-            const desc = document.getElementById("adminDesc").value.trim();
-            const isHit = document.getElementById("adminIsHit").checked;
+            const submitBtn = document.getElementById("adminSubmitBtn");
+            if (submitBtn) submitBtn.disabled = true;
 
-            const categoryLabels = {
-                electronics: "Електроніка",
-                clothing: "Одяг та стиль",
-                home: "Для дому та побуту"
-            };
+            try {
+                const title = document.getElementById("adminTitle").value.trim();
+                const category = document.getElementById("adminCategory").value;
+                const dropPrice = Number(document.getElementById("adminDropPrice").value) || 0;
+                const sellPrice = Number(document.getElementById("adminSellPrice").value);
+                const oldPrice = Number(document.getElementById("adminOldPrice").value) || null;
+                const customImgUrl = document.getElementById("adminImage").value.trim();
+                const badge = document.getElementById("adminBadge").value.trim() || "НОВИНКА ДРОПУ";
+                const variantsRaw = document.getElementById("adminVariants").value.trim();
+                const desc = document.getElementById("adminDesc").value.trim();
+                const isHit = document.getElementById("adminIsHit").checked;
 
-            const fallbackImages = {
-                electronics: "https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=800&q=80",
-                clothing: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=800&q=80",
-                home: "https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=800&q=80"
-            };
+                const categoryLabels = {
+                    electronics: "Електроніка",
+                    clothing: "Одяг та стиль",
+                    home: "Для дому та побуту"
+                };
 
-            const gallery = adminTempPhotos.length > 0
-                ? [...adminTempPhotos]
-                : (customImgUrl ? [customImgUrl] : [fallbackImages[category]]);
+                const fallbackImages = {
+                    electronics: "https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=800&q=80",
+                    clothing: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=800&q=80",
+                    home: "https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=800&q=80"
+                };
 
-            const variants = variantsRaw
-                ? variantsRaw.split(",").map(v => v.trim()).filter(Boolean)
-                : ["Базовий комплект"];
+                const gallery = adminTempPhotos.length > 0
+                    ? [...adminTempPhotos]
+                    : (customImgUrl ? [customImgUrl] : [fallbackImages[category]]);
 
-            if (editingAdminProductId !== null) {
-                const idx = customProducts.findIndex(p => p.id === editingAdminProductId);
-                if (idx !== -1) {
-                    customProducts[idx] = {
-                        ...customProducts[idx],
+                const variants = variantsRaw
+                    ? variantsRaw.split(",").map(v => v.trim()).filter(Boolean)
+                    : ["Базовий комплект"];
+
+                if (editingAdminProductId !== null) {
+                    const idx = customProducts.findIndex(p => p.id === editingAdminProductId || p.firestoreId === editingAdminProductId);
+                    if (idx !== -1) {
+                        const updatedProd = {
+                            ...customProducts[idx],
+                            title,
+                            category,
+                            categoryLabel: categoryLabels[category],
+                            isHit,
+                            dropPrice,
+                            price: sellPrice,
+                            oldPrice,
+                            badge,
+                            image: gallery[0],
+                            gallery,
+                            description: desc,
+                            variants
+                        };
+                        const savedDoc = await saveProductToFirestore(updatedProd);
+                        customProducts[idx] = savedDoc;
+                        showToast(`Товар «${title}» оновлено у базі!`);
+                    }
+                } else {
+                    const nowTs = Date.now();
+                    const newProd = {
+                        id: nowTs,
+                        createdAt: nowTs,
                         title,
                         category,
                         categoryLabel: categoryLabels[category],
@@ -4368,44 +4505,33 @@ function handleAddReview(event, productId) {
                         price: sellPrice,
                         oldPrice,
                         badge,
+                        rating: 5.0,
+                        reviewsCount: 1,
                         image: gallery[0],
                         gallery,
                         description: desc,
-                        variants
+                        specs: ["Перевірено DailyBox", "Відправка в день замовлення", "Оплата при отриманні"],
+                        variantsLabel: "Варіант",
+                        variants,
+                        reviews: []
                     };
-                    showToast(`Товар «${title}» оновлено!`);
+                    const savedDoc = await saveProductToFirestore(newProd);
+                    customProducts.unshift(savedDoc);
+                    showToast(`Товар «${title}» додано напряму в базу!`);
                 }
-            } else {
-                const newProd = {
-                    id: Date.now(),
-                    title,
-                    category,
-                    categoryLabel: categoryLabels[category],
-                    isHit,
-                    dropPrice,
-                    price: sellPrice,
-                    oldPrice,
-                    badge,
-                    rating: 5.0,
-                    reviewsCount: 1,
-                    image: gallery[0],
-                    gallery,
-                    description: desc,
-                    specs: ["Перевірено DailyBox", "Відправка в день замовлення", "Оплата при отриманні"],
-                    variantsLabel: "Варіант",
-                    variants,
-                    reviews: []
-                };
-                customProducts.unshift(newProd);
-                showToast(`Товар «${title}» додано на вітрину!`);
-            }
 
-            products = [...customProducts, ...defaultProducts];
-            saveState();
-            renderProducts();
-            updateAdminEditList();
-            resetAdminFormState();
-            switchAdminTab("edit");
+                products = [...customProducts, ...defaultProducts];
+                if (typeof saveState === "function") saveState();
+                if (typeof renderProducts === "function") renderProducts();
+                updateAdminEditList();
+                resetAdminFormState();
+                switchAdminTab("edit");
+            } catch (err) {
+                console.error(err);
+                showToast("Помилка збереження у Firebase: " + err.message);
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+            }
         });
 
         function updateAdminEditList() {
@@ -4420,33 +4546,36 @@ function handleAddReview(event, productId) {
                 return;
             }
 
-            listEl.innerHTML = customProducts.map(p => `
-                <div class="flex items-center gap-3 p-3 rounded-xl bg-darkBg border border-darkBorder">
-                    <img src="${p.image}" class="w-12 h-12 rounded-lg object-cover shrink-0 border border-white/10" alt="">
-                    <div class="flex-1 min-w-0">
-                        <h4 class="text-sm font-bold text-white truncate">${p.title}</h4>
-                        <p class="text-xs text-slate-400">${p.categoryLabel || p.category} • <span class="text-emerald-400 font-semibold">${p.price} ₴</span></p>
+            listEl.innerHTML = customProducts.map(p => {
+                const safeId = JSON.stringify(String(p.firestoreId || p.id));
+                return `
+                    <div class="flex items-center gap-3 p-3 rounded-xl bg-darkBg border border-darkBorder">
+                        <img src="${p.image}" class="w-12 h-12 rounded-lg object-cover shrink-0 border border-white/10" alt="">
+                        <div class="flex-1 min-w-0">
+                            <h4 class="text-sm font-bold text-white truncate">${p.title}</h4>
+                            <p class="text-xs text-slate-400">${p.categoryLabel || p.category} • <span class="text-emerald-400 font-semibold">${p.price} ₴</span></p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick='editAdminProductInline(${safeId})' title="Редагувати"
+                                class="p-2 rounded-lg bg-white/5 hover:bg-neonCyan/20 text-slate-300 hover:text-neonCyan transition-colors cursor-pointer">
+                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" onclick='deleteAdminProduct(${safeId})' title="Видалити"
+                                class="p-2 rounded-lg bg-white/5 hover:bg-neonMagenta/20 text-slate-300 hover:text-neonMagenta transition-colors cursor-pointer">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
                     </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" onclick="editAdminProductInline(${p.id})" title="Редагувати"
-                            class="p-2 rounded-lg bg-white/5 hover:bg-neonCyan/20 text-slate-300 hover:text-neonCyan transition-colors cursor-pointer">
-                            <i data-lucide="pencil" class="w-4 h-4"></i>
-                        </button>
-                        <button type="button" onclick="deleteAdminProduct(${p.id})" title="Видалити"
-                            class="p-2 rounded-lg bg-white/5 hover:bg-neonMagenta/20 text-slate-300 hover:text-neonMagenta transition-colors cursor-pointer">
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        </button>
-                    </div>
-                </div>
-            `).join("");
+                `;
+            }).join("");
             lucide.createIcons();
         }
 
         function editAdminProductInline(productId) {
-            const prod = customProducts.find(p => p.id === productId);
+            const prod = customProducts.find(p => String(p.id) === String(productId) || String(p.firestoreId) === String(productId));
             if (!prod) return;
 
-            editingAdminProductId = prod.id;
+            editingAdminProductId = prod.firestoreId || prod.id;
             switchAdminTab("add");
 
             document.getElementById("adminTitle").value = prod.title || "";
@@ -4475,25 +4604,45 @@ function handleAddReview(event, productId) {
             lucide.createIcons();
         }
 
-        function deleteAdminProduct(productId) {
-            if (!confirm("Видалити цей товар з вітрини?")) return;
-            customProducts = customProducts.filter(p => p.id !== productId);
-            products = [...customProducts, ...defaultProducts];
-            saveState();
-            renderProducts();
-            updateAdminEditList();
-            showToast("Товар видалено");
+        async function deleteAdminProduct(productId) {
+            if (!confirm("Видалити цей товар з вітрини та бази?")) return;
+            const target = customProducts.find(p => String(p.id) === String(productId) || String(p.firestoreId) === String(productId));
+
+            try {
+                if (target?.firestoreId) {
+                    await deleteProductFromFirestore(target.firestoreId);
+                }
+                customProducts = customProducts.filter(p => String(p.id) !== String(productId) && String(p.firestoreId) !== String(productId));
+                products = [...customProducts, ...defaultProducts];
+                if (typeof saveState === "function") saveState();
+                if (typeof renderProducts === "function") renderProducts();
+                updateAdminEditList();
+                showToast("Товар видалено з бази та вітрини");
+            } catch (err) {
+                console.error(err);
+                showToast("Помилка видалення: " + err.message);
+            }
         }
 
-        function resetCustomProducts() {
-            if (!confirm("Видалити ВСІ власні додані товари?")) return;
-            customProducts = [];
-            products = [...defaultProducts];
-            saveState();
-            renderProducts();
-            updateAdminEditList();
-            resetAdminFormState();
-            showToast("Вітрину повернуто до стандартного каталогу");
+        async function resetCustomProducts() {
+            if (!confirm("Видалити ВСІ власні додані товари з бази та вітрини?")) return;
+            try {
+                for (const p of customProducts) {
+                    if (p.firestoreId) {
+                        await deleteProductFromFirestore(p.firestoreId);
+                    }
+                }
+                customProducts = [];
+                products = [...defaultProducts];
+                if (typeof saveState === "function") saveState();
+                if (typeof renderProducts === "function") renderProducts();
+                updateAdminEditList();
+                resetAdminFormState();
+                showToast("Власні товари видалено, вітрину повернуто до стандарту");
+            } catch (err) {
+                console.error(err);
+                showToast("Помилка очищення: " + err.message);
+            }
         }
 
         function exportAdminCatalogAsJson(mode = "custom") {
@@ -4511,7 +4660,10 @@ function handleAddReview(event, productId) {
             });
         }
 
-        document.addEventListener("DOMContentLoaded", syncOwnerUiVisibility);
+        document.addEventListener("DOMContentLoaded", () => {
+            syncOwnerUiVisibility();
+            loadProductsFromFirestore();
+        });
         // 11. АКОРДЕОН ЧАСТИХ ПИТАНЬ (FAQ)
         function toggleFaq(index) {
             const contents = document.querySelectorAll('.faq-content');
