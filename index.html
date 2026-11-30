@@ -3909,6 +3909,18 @@ async function submitOrder(e) {
             };
         }
 
+        function resolveFirestoreDocId(orderObj, fallbackId = "") {
+            if (orderObj?.firestoreId) return String(orderObj.firestoreId);
+            if (orderObj?.name && typeof orderObj.name === "string") {
+                return orderObj.name.split("/").pop();
+            }
+            const clean = String(fallbackId || "").replace(/^#/, "").toUpperCase();
+            const fromAdmin = (Array.isArray(adminOrders) ? adminOrders : []).find(
+                o => String(o.orderNumber || o.id || "").toUpperCase() === clean
+            );
+            return fromAdmin?.firestoreId || null;
+        }
+
         async function queryOrderFromFirestore(cleanId, cleanTtn) {
             try {
                 const queries = [];
@@ -3942,10 +3954,14 @@ async function submitOrder(e) {
                     const rows = await res.json();
                     const hit = Array.isArray(rows) ? rows.find(r => r && r.document) : null;
                     if (hit && hit.document) {
+                        const docIdFromName = hit.document.name ? hit.document.name.split("/").pop() : null;
                         const parsed = typeof firestoreDocToOrder === "function"
                             ? firestoreDocToOrder(hit.document)
                             : null;
-                        if (parsed) return normalizeTrackedOrder(parsed);
+                        if (parsed) {
+                            if (!parsed.firestoreId && docIdFromName) parsed.firestoreId = docIdFromName;
+                            return normalizeTrackedOrder(parsed);
+                        }
                     }
                 }
             } catch (err) {
@@ -3954,13 +3970,20 @@ async function submitOrder(e) {
             return null;
         }
 
-        async function patchOrderInFirestore(orderObj, fieldsToPatch) {
-            if (!orderObj?.firestoreId || typeof getValidOwnerIdToken !== "function") return false;
+        async function patchOrderInFirestore(orderObj, fieldsToPatch, fallbackId = "") {
+            const docId = resolveFirestoreDocId(orderObj, fallbackId);
+            if (!docId) {
+                throw new Error("Не знайдено ID документа замовлення у Firestore");
+            }
+            if (typeof getValidOwnerIdToken !== "function") {
+                throw new Error("Відсутня функція авторизації власника");
+            }
+
             const token = await getValidOwnerIdToken(true);
             const fieldPaths = Object.keys(fieldsToPatch);
             const maskParams = fieldPaths.map(f => `updateMask.fieldPaths=${encodeURIComponent(f)}`).join("&");
 
-            const res = await fetch(`${FIRESTORE_ORDERS_URL}/${encodeURIComponent(orderObj.firestoreId)}?${maskParams}`, {
+            const res = await fetch(`${FIRESTORE_ORDERS_URL}/${encodeURIComponent(docId)}?${maskParams}`, {
                 method: "PATCH",
                 headers: {
                     "Content-Type": "application/json",
@@ -3974,9 +3997,39 @@ async function submitOrder(e) {
             });
 
             if (!res.ok) {
-                throw new Error("Не вдалося оновити замовлення у Firestore");
+                const errText = await res.text().catch(() => "");
+                throw new Error(`Firestore PATCH (${res.status}): ${errText || "не вдалося оновити замовлення"}`);
             }
-            return true;
+            return docId;
+        }
+
+        function syncOrderStateEverywhere(orderId, patchObj, firestoreId = null) {
+            const clean = String(orderId || "").replace(/^#/, "").toUpperCase();
+
+            if (Array.isArray(orders)) {
+                const localItem = orders.find(o => String(o.id || o.orderNumber || "").toUpperCase() === clean);
+                if (localItem) {
+                    Object.assign(localItem, patchObj);
+                    if (firestoreId) localItem.firestoreId = firestoreId;
+                    if (typeof saveState === "function") saveState();
+                }
+            }
+
+            if (Array.isArray(adminOrders)) {
+                let adminItem = adminOrders.find(o => String(o.orderNumber || o.id || "").toUpperCase() === clean);
+                if (adminItem) {
+                    Object.assign(adminItem, patchObj);
+                    if (firestoreId) adminItem.firestoreId = firestoreId;
+                } else if (firestoreId) {
+                    adminOrders.unshift({
+                        orderNumber: clean,
+                        id: clean,
+                        firestoreId,
+                        ...patchObj
+                    });
+                }
+                if (typeof renderAdminOrdersList === "function") renderAdminOrdersList();
+            }
         }
 
         function openTrackModal(prefillId = '') {
@@ -4113,29 +4166,24 @@ async function submitOrder(e) {
 
         function findCachedOrder(orderId) {
             const clean = String(orderId || '').replace(/^#/, '').toUpperCase();
-            const localMatch = (Array.isArray(orders) ? orders : []).find(o => String(o.id || '').toUpperCase() === clean);
+            const localMatch = (Array.isArray(orders) ? orders : []).find(o => String(o.id || o.orderNumber || '').toUpperCase() === clean);
             const cloudMatch = (Array.isArray(adminOrders) ? adminOrders : []).find(o => String(o.orderNumber || o.id || '').toUpperCase() === clean);
             return { localMatch, cloudMatch };
         }
 
         async function updateOrderStatus(orderId, newStatus) {
-            let { localMatch, cloudMatch } = findCachedOrder(orderId);
-            if (!cloudMatch) {
-                cloudMatch = await queryOrderFromFirestore(String(orderId).replace(/^#/, '').toUpperCase(), '');
+            const cleanId = String(orderId || '').replace(/^#/, '').toUpperCase();
+            let { localMatch, cloudMatch } = findCachedOrder(cleanId);
+            if (!cloudMatch?.firestoreId) {
+                cloudMatch = await queryOrderFromFirestore(cleanId, '');
             }
 
             try {
-                if (cloudMatch?.firestoreId) {
-                    await patchOrderInFirestore(cloudMatch, { status: newStatus });
-                    cloudMatch.status = newStatus;
-                }
-                if (localMatch) {
-                    localMatch.status = newStatus;
-                    if (typeof saveState === 'function') saveState();
-                }
-                if (typeof renderAdminOrdersList === 'function') renderAdminOrdersList();
-                await searchOrderById(orderId);
-                if (typeof showToast === 'function') showToast(`Статус #${orderId} оновлено: ${newStatus}`);
+                const targetObj = cloudMatch || localMatch || { id: cleanId, orderNumber: cleanId };
+                const savedDocId = await patchOrderInFirestore(targetObj, { status: newStatus }, cleanId);
+                syncOrderStateEverywhere(cleanId, { status: newStatus }, savedDocId);
+                await searchOrderById(cleanId);
+                if (typeof showToast === 'function') showToast(`Статус #${cleanId} збережено у базі: ${newStatus}`);
             } catch (err) {
                 console.error(err);
                 if (typeof showToast === 'function') showToast("Помилка оновлення статусу: " + err.message);
@@ -4143,23 +4191,18 @@ async function submitOrder(e) {
         }
 
         async function resetOrderTtn(orderId) {
-            let { localMatch, cloudMatch } = findCachedOrder(orderId);
-            if (!cloudMatch) {
-                cloudMatch = await queryOrderFromFirestore(String(orderId).replace(/^#/, '').toUpperCase(), '');
+            const cleanId = String(orderId || '').replace(/^#/, '').toUpperCase();
+            let { localMatch, cloudMatch } = findCachedOrder(cleanId);
+            if (!cloudMatch?.firestoreId) {
+                cloudMatch = await queryOrderFromFirestore(cleanId, '');
             }
 
             try {
-                if (cloudMatch?.firestoreId) {
-                    await patchOrderInFirestore(cloudMatch, { ttn: "" });
-                    cloudMatch.ttn = "";
-                }
-                if (localMatch) {
-                    localMatch.ttn = "";
-                    if (typeof saveState === 'function') saveState();
-                }
-                if (typeof renderAdminOrdersList === 'function') renderAdminOrdersList();
-                await searchOrderById(orderId);
-                if (typeof showToast === 'function') showToast(`ТТН для #${orderId} скинуто`);
+                const targetObj = cloudMatch || localMatch || { id: cleanId, orderNumber: cleanId };
+                const savedDocId = await patchOrderInFirestore(targetObj, { ttn: "" }, cleanId);
+                syncOrderStateEverywhere(cleanId, { ttn: "" }, savedDocId);
+                await searchOrderById(cleanId);
+                if (typeof showToast === 'function') showToast(`ТТН для #${cleanId} скинуто у базі`);
             } catch (err) {
                 console.error(err);
                 if (typeof showToast === 'function') showToast("Помилка скидання ТТН: " + err.message);
@@ -4167,27 +4210,22 @@ async function submitOrder(e) {
         }
 
         async function setCustomOrderTtn(orderId) {
-            let { localMatch, cloudMatch } = findCachedOrder(orderId);
-            if (!cloudMatch) {
-                cloudMatch = await queryOrderFromFirestore(String(orderId).replace(/^#/, '').toUpperCase(), '');
+            const cleanId = String(orderId || '').replace(/^#/, '').toUpperCase();
+            let { localMatch, cloudMatch } = findCachedOrder(cleanId);
+            if (!cloudMatch?.firestoreId) {
+                cloudMatch = await queryOrderFromFirestore(cleanId, '');
             }
 
-            const input = document.getElementById(`ttnEditInput_${orderId}`);
+            const input = document.getElementById(`ttnEditInput_${orderId}`) || document.getElementById(`ttnEditInput_${cleanId}`);
             const cleaned = input ? input.value.replace(/\D/g, '').slice(0, 14) : '';
 
             try {
-                if (cloudMatch?.firestoreId) {
-                    await patchOrderInFirestore(cloudMatch, { ttn: cleaned });
-                    cloudMatch.ttn = cleaned;
-                }
-                if (localMatch) {
-                    localMatch.ttn = cleaned;
-                    if (typeof saveState === 'function') saveState();
-                }
-                if (typeof renderAdminOrdersList === 'function') renderAdminOrdersList();
-                await searchOrderById(orderId);
+                const targetObj = cloudMatch || localMatch || { id: cleanId, orderNumber: cleanId };
+                const savedDocId = await patchOrderInFirestore(targetObj, { ttn: cleaned }, cleanId);
+                syncOrderStateEverywhere(cleanId, { ttn: cleaned }, savedDocId);
+                await searchOrderById(cleanId);
                 if (typeof showToast === 'function') {
-                    showToast(cleaned ? `Нову ТТН ${cleaned} збережено в базі` : `ТТН для #${orderId} очищено`);
+                    showToast(cleaned ? `Нову ТТН ${cleaned} збережено у базі` : `ТТН для #${cleanId} очищено у базі`);
                 }
             } catch (err) {
                 console.error(err);
@@ -4238,11 +4276,12 @@ async function submitOrder(e) {
             } else {
                 // Синхронізуємо локальний кеш, якщо таке замовлення є в браузері
                 const localIdx = (Array.isArray(orders) ? orders : []).findIndex(
-                    o => String(o.id || '').toUpperCase() === String(found.id || '').toUpperCase()
+                    o => String(o.id || o.orderNumber || '').toUpperCase() === String(found.id || '').toUpperCase()
                 );
                 if (localIdx !== -1) {
                     orders[localIdx].status = found.status;
                     orders[localIdx].ttn = found.ttn;
+                    if (found.firestoreId) orders[localIdx].firestoreId = found.firestoreId;
                     if (typeof saveState === 'function') saveState();
                 }
             }
