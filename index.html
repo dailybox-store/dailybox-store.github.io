@@ -3740,7 +3740,6 @@ async function submitOrder(e) {
                 if (typeof showToast === "function") showToast("Додайте товар у кошик перед оформленням");
                 return;
             }
-
             const { isValid, values } = validateCheckoutFields();
             if (!isValid) {
                 if (typeof showToast === "function") showToast("Перевірте коректність заповнених полів");
@@ -3815,13 +3814,19 @@ async function submitOrder(e) {
                 saveCustomerProfile(values);
                 if (!Array.isArray(orders)) orders = [];
                 orders.unshift(newOrder);
+                cart.length = 0;
                 cart = [];
                 if (typeof saveState === "function") saveState();
+                if (typeof updateCartUI === "function") updateCartUI();
 
-                if (typeof consumeActivePromoCode === "function") {
-                    consumeActivePromoCode();
-                } else if (appliedCode && typeof markPromoCodeAsUsed === "function") {
-                    markPromoCodeAsUsed(appliedCode);
+                try {
+                    if (typeof consumeActivePromoCode === "function") {
+                        consumeActivePromoCode();
+                    } else if (appliedCode && typeof markPromoCodeAsUsed === "function") {
+                        markPromoCodeAsUsed(appliedCode);
+                    }
+                } catch (promoErr) {
+                    console.warn("Promo reset warning:", promoErr);
                 }
 
                 promoDiscountPercent = 0;
