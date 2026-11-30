@@ -3883,8 +3883,102 @@ async function submitOrder(e) {
                 if (submitBtnText) submitBtnText.textContent = "Підтвердити замовлення";
             }
         }
-       
-// 9. ВІДСТЕЖЕННЯ ЗАМОВЛЕННЯ (TRACK ORDER MODAL)
+// 9. ВІДСТЕЖЕННЯ ЗАМОВЛЕННЯ (TRACK ORDER MODAL + FIRESTORE SYNC)
+        const FIRESTORE_RUN_QUERY_URL = "https://firestore.googleapis.com/v1/projects/dailybox-shop/databases/(default)/documents:runQuery";
+
+        function normalizeTrackedOrder(raw) {
+            if (!raw || typeof raw !== "object") return null;
+            const cityVal = raw.city || "";
+            const branchVal = raw.branch || "";
+            const fallbackAddress = raw.cityOrBranch || [cityVal ? `м. ${cityVal}` : "", branchVal].filter(Boolean).join(", ");
+
+            return {
+                ...raw,
+                id: raw.orderNumber || raw.id || raw.firestoreId || "",
+                firestoreId: raw.firestoreId || null,
+                customer: raw.customerName || raw.customer || "Клієнт",
+                phone: raw.customerPhone || raw.phone || "",
+                city: cityVal,
+                branch: branchVal,
+                fullAddress: fallbackAddress || "Нова Пошта",
+                payment: raw.payment || "Оплата при отриманні",
+                total: Number(raw.total) || 0,
+                status: raw.status || "Прийнято в обробку",
+                ttn: String(raw.ttn || "").trim(),
+                items: Array.isArray(raw.items) ? raw.items : []
+            };
+        }
+
+        async function queryOrderFromFirestore(cleanId, cleanTtn) {
+            try {
+                const queries = [];
+                if (cleanId) {
+                    queries.push({ fieldPath: "orderNumber", value: { stringValue: cleanId } });
+                }
+                if (cleanTtn.length >= 6) {
+                    queries.push({ fieldPath: "ttn", value: { stringValue: cleanTtn } });
+                }
+
+                for (const q of queries) {
+                    const res = await fetch(FIRESTORE_RUN_QUERY_URL, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            structuredQuery: {
+                                from: [{ collectionId: "orders" }],
+                                where: {
+                                    fieldFilter: {
+                                        field: { fieldPath: q.fieldPath },
+                                        op: "EQUAL",
+                                        value: q.value
+                                    }
+                                },
+                                limit: 1
+                            }
+                        })
+                    });
+
+                    if (!res.ok) continue;
+                    const rows = await res.json();
+                    const hit = Array.isArray(rows) ? rows.find(r => r && r.document) : null;
+                    if (hit && hit.document) {
+                        const parsed = typeof firestoreDocToOrder === "function"
+                            ? firestoreDocToOrder(hit.document)
+                            : null;
+                        if (parsed) return normalizeTrackedOrder(parsed);
+                    }
+                }
+            } catch (err) {
+                console.warn("Firestore order lookup warning:", err);
+            }
+            return null;
+        }
+
+        async function patchOrderInFirestore(orderObj, fieldsToPatch) {
+            if (!orderObj?.firestoreId || typeof getValidOwnerIdToken !== "function") return false;
+            const token = await getValidOwnerIdToken(true);
+            const fieldPaths = Object.keys(fieldsToPatch);
+            const maskParams = fieldPaths.map(f => `updateMask.fieldPaths=${encodeURIComponent(f)}`).join("&");
+
+            const res = await fetch(`${FIRESTORE_ORDERS_URL}/${encodeURIComponent(orderObj.firestoreId)}?${maskParams}`, {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    fields: Object.fromEntries(
+                        Object.entries(fieldsToPatch).map(([k, v]) => [k, toFirestoreValue(v)])
+                    )
+                })
+            });
+
+            if (!res.ok) {
+                throw new Error("Не вдалося оновити замовлення у Firestore");
+            }
+            return true;
+        }
+
         function openTrackModal(prefillId = '') {
             const modal = document.getElementById('trackModal');
             const input = document.getElementById('trackOrderInput');
@@ -3932,7 +4026,6 @@ async function submitOrder(e) {
             searchOrderById(raw);
         }
 
-    
         function copyTrackingNumber(ttn) {
             if (!ttn) return;
             const text = String(ttn).trim();
@@ -3963,7 +4056,7 @@ async function submitOrder(e) {
         }
 
         const OWNER_MODE_KEY = "dailybox_owner_mode_v1";
-        const OWNER_SECRET_CODE = "db-owner-2026"; // замініть на свій власний секретний код
+        const OWNER_SECRET_CODE = "db-owner-2026";
 
         function isOwnerModeActive() {
             try {
@@ -3972,18 +4065,29 @@ async function submitOrder(e) {
                     localStorage.setItem(OWNER_MODE_KEY, "1");
                     return true;
                 }
-                return localStorage.getItem(OWNER_MODE_KEY) === "1";
+                return localStorage.getItem(OWNER_MODE_KEY) === "1" || (typeof hasOwnerAccess === "function" && hasOwnerAccess());
             } catch (_) {
                 return false;
             }
         }
 
-        function unlockOwnerModeFromModal(orderId) {
+        async function unlockOwnerModeFromModal(orderId) {
             const input = document.getElementById("ownerUnlockInput");
             const code = input ? input.value.trim() : "";
 
             if (code === OWNER_SECRET_CODE) {
-                try { localStorage.setItem(OWNER_MODE_KEY, "1"); } catch (_) {}
+                try {
+                    localStorage.setItem(OWNER_MODE_KEY, "1");
+                    if (typeof OWNER_ACCESS_KEY !== "undefined") localStorage.setItem(OWNER_ACCESS_KEY, "1");
+                } catch (_) {}
+                if (typeof getValidOwnerIdToken === "function") {
+                    try {
+                        await getValidOwnerIdToken(true);
+                    } catch (err) {
+                        if (typeof showToast === "function") showToast("Помилка входу у Firebase: " + err.message);
+                        return;
+                    }
+                }
                 if (typeof showToast === "function") showToast("Режим власника активовано");
                 if (orderId) {
                     searchOrderById(orderId);
@@ -4007,44 +4111,91 @@ async function submitOrder(e) {
             }
         }
 
-        function updateOrderStatus(orderId, newStatus) {
-            if (!Array.isArray(orders)) return;
-            const target = orders.find(o => String(o.id).toUpperCase() === String(orderId).toUpperCase());
-            if (!target) return;
-
-            target.status = newStatus;
-            if (typeof saveState === 'function') saveState();
-            searchOrderById(target.id);
-            if (typeof showToast === 'function') showToast(`Статус #${target.id} оновлено: ${newStatus}`);
+        function findCachedOrder(orderId) {
+            const clean = String(orderId || '').replace(/^#/, '').toUpperCase();
+            const localMatch = (Array.isArray(orders) ? orders : []).find(o => String(o.id || '').toUpperCase() === clean);
+            const cloudMatch = (Array.isArray(adminOrders) ? adminOrders : []).find(o => String(o.orderNumber || o.id || '').toUpperCase() === clean);
+            return { localMatch, cloudMatch };
         }
 
-        function resetOrderTtn(orderId) {
-            if (!Array.isArray(orders)) return;
-            const target = orders.find(o => String(o.id).toUpperCase() === String(orderId).toUpperCase());
-            if (!target) return;
+        async function updateOrderStatus(orderId, newStatus) {
+            let { localMatch, cloudMatch } = findCachedOrder(orderId);
+            if (!cloudMatch) {
+                cloudMatch = await queryOrderFromFirestore(String(orderId).replace(/^#/, '').toUpperCase(), '');
+            }
 
-            target.ttn = "";
-            if (typeof saveState === 'function') saveState();
-            searchOrderById(target.id);
-            if (typeof showToast === 'function') showToast(`ТТН для #${target.id} скинуто`);
-        }
-
-        function setCustomOrderTtn(orderId) {
-            if (!Array.isArray(orders)) return;
-            const target = orders.find(o => String(o.id).toUpperCase() === String(orderId).toUpperCase());
-            if (!target) return;
-
-            const input = document.getElementById(`ttnEditInput_${target.id}`);
-            const cleaned = input ? input.value.replace(/\D/g, '').slice(0, 14) : '';
-            target.ttn = cleaned;
-            if (typeof saveState === 'function') saveState();
-            searchOrderById(target.id);
-            if (typeof showToast === 'function') {
-                showToast(cleaned ? `Нову ТТН ${cleaned} збережено` : `ТТН для #${target.id} очищено`);
+            try {
+                if (cloudMatch?.firestoreId) {
+                    await patchOrderInFirestore(cloudMatch, { status: newStatus });
+                    cloudMatch.status = newStatus;
+                }
+                if (localMatch) {
+                    localMatch.status = newStatus;
+                    if (typeof saveState === 'function') saveState();
+                }
+                if (typeof renderAdminOrdersList === 'function') renderAdminOrdersList();
+                await searchOrderById(orderId);
+                if (typeof showToast === 'function') showToast(`Статус #${orderId} оновлено: ${newStatus}`);
+            } catch (err) {
+                console.error(err);
+                if (typeof showToast === 'function') showToast("Помилка оновлення статусу: " + err.message);
             }
         }
 
-        function searchOrderById(query) {
+        async function resetOrderTtn(orderId) {
+            let { localMatch, cloudMatch } = findCachedOrder(orderId);
+            if (!cloudMatch) {
+                cloudMatch = await queryOrderFromFirestore(String(orderId).replace(/^#/, '').toUpperCase(), '');
+            }
+
+            try {
+                if (cloudMatch?.firestoreId) {
+                    await patchOrderInFirestore(cloudMatch, { ttn: "" });
+                    cloudMatch.ttn = "";
+                }
+                if (localMatch) {
+                    localMatch.ttn = "";
+                    if (typeof saveState === 'function') saveState();
+                }
+                if (typeof renderAdminOrdersList === 'function') renderAdminOrdersList();
+                await searchOrderById(orderId);
+                if (typeof showToast === 'function') showToast(`ТТН для #${orderId} скинуто`);
+            } catch (err) {
+                console.error(err);
+                if (typeof showToast === 'function') showToast("Помилка скидання ТТН: " + err.message);
+            }
+        }
+
+        async function setCustomOrderTtn(orderId) {
+            let { localMatch, cloudMatch } = findCachedOrder(orderId);
+            if (!cloudMatch) {
+                cloudMatch = await queryOrderFromFirestore(String(orderId).replace(/^#/, '').toUpperCase(), '');
+            }
+
+            const input = document.getElementById(`ttnEditInput_${orderId}`);
+            const cleaned = input ? input.value.replace(/\D/g, '').slice(0, 14) : '';
+
+            try {
+                if (cloudMatch?.firestoreId) {
+                    await patchOrderInFirestore(cloudMatch, { ttn: cleaned });
+                    cloudMatch.ttn = cleaned;
+                }
+                if (localMatch) {
+                    localMatch.ttn = cleaned;
+                    if (typeof saveState === 'function') saveState();
+                }
+                if (typeof renderAdminOrdersList === 'function') renderAdminOrdersList();
+                await searchOrderById(orderId);
+                if (typeof showToast === 'function') {
+                    showToast(cleaned ? `Нову ТТН ${cleaned} збережено в базі` : `ТТН для #${orderId} очищено`);
+                }
+            } catch (err) {
+                console.error(err);
+                if (typeof showToast === 'function') showToast("Помилка збереження ТТН: " + err.message);
+            }
+        }
+
+        async function searchOrderById(query) {
             const rawQuery = String(query || '').trim();
             const cleanId = rawQuery.replace(/^#/, '').toUpperCase();
             const cleanTtn = rawQuery.replace(/\D/g, '');
@@ -4066,14 +4217,35 @@ async function submitOrder(e) {
                 input.value = cleanId.startsWith('DB-') ? `#${cleanId}` : rawQuery;
             }
 
-            const found = (Array.isArray(orders) ? orders : []).find(o => {
-                const idMatch = String(o.id || '').toUpperCase() === cleanId;
-                const ttnDigits = String(o.ttn || '').replace(/\D/g, '');
-                const ttnMatch = cleanTtn.length >= 6 && ttnDigits === cleanTtn;
-                return idMatch || ttnMatch;
-            });
-
             resultBox.classList.remove('hidden');
+            resultBox.innerHTML = `<p class="text-xs text-slate-400">Пошук замовлення у базі...</p>`;
+
+            // 1. Спершу шукаємо у Firestore (щоб отримати найсвіжіший статус і ТТН)
+            let found = await queryOrderFromFirestore(cleanId, cleanTtn);
+
+            // 2. Якщо у Firestore не знайдено — перевіряємо локальний кеш та adminOrders
+            if (!found) {
+                const combined = [
+                    ...(Array.isArray(adminOrders) ? adminOrders : []),
+                    ...(Array.isArray(orders) ? orders : [])
+                ];
+                const rawFound = combined.find(o => {
+                    const idVal = String(o.orderNumber || o.id || '').toUpperCase();
+                    const ttnDigits = String(o.ttn || '').replace(/\D/g, '');
+                    return idVal === cleanId || (cleanTtn.length >= 6 && ttnDigits === cleanTtn);
+                });
+                found = normalizeTrackedOrder(rawFound);
+            } else {
+                // Синхронізуємо локальний кеш, якщо таке замовлення є в браузері
+                const localIdx = (Array.isArray(orders) ? orders : []).findIndex(
+                    o => String(o.id || '').toUpperCase() === String(found.id || '').toUpperCase()
+                );
+                if (localIdx !== -1) {
+                    orders[localIdx].status = found.status;
+                    orders[localIdx].ttn = found.ttn;
+                    if (typeof saveState === 'function') saveState();
+                }
+            }
 
             if (!found) {
                 resultBox.innerHTML = `
@@ -4170,7 +4342,7 @@ async function submitOrder(e) {
                 </div>
                 <div class="space-y-1.5 text-xs text-slate-300 mt-2.5">
                     <p><span class="text-slate-400">Отримувач:</span> ${found.customer}${found.phone ? ` (${found.phone})` : ''}</p>
-                    <p><span class="text-slate-400">Адреса:</span> м. ${found.city}, ${found.branch} (Нова Пошта)</p>
+                    <p><span class="text-slate-400">Адреса:</span> ${found.fullAddress} (Нова Пошта)</p>
                     <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                         <div>
                             <span class="text-slate-400">Експрес-накладна (ТТН):</span>
