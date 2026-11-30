@@ -3731,7 +3731,7 @@ function handleAddReview(event, productId) {
             } catch (_) {}
         }
 
-        document.addEventListener("DOMContentLoaded", restoreCustomerProfile);
+document.addEventListener("DOMContentLoaded", restoreCustomerProfile);
 async function submitOrder(e) {
             e.preventDefault();
             if (isSubmittingOrder) return;
@@ -3813,20 +3813,22 @@ async function submitOrder(e) {
                 }
 
                 saveCustomerProfile(values);
+                if (!Array.isArray(orders)) orders = [];
                 orders.unshift(newOrder);
                 cart = [];
-                saveState();
+                if (typeof saveState === "function") saveState();
 
                 if (typeof consumeActivePromoCode === "function") {
                     consumeActivePromoCode();
-                } else {
-                    if (appliedCode && typeof markPromoCodeAsUsed === "function") {
-                        markPromoCodeAsUsed(appliedCode);
-                    }
-                    promoDiscountPercent = 0;
-                    if (typeof activePromoCode !== "undefined") activePromoCode = "";
-                    updateCartUI();
+                } else if (appliedCode && typeof markPromoCodeAsUsed === "function") {
+                    markPromoCodeAsUsed(appliedCode);
                 }
+
+                promoDiscountPercent = 0;
+                if (typeof activePromoCode !== "undefined") activePromoCode = "";
+                if (typeof updateCartUI === "function") updateCartUI();
+                if (typeof renderCart === "function") renderCart();
+                if (typeof updateCartBadge === "function") updateCartBadge();
 
                 const safePromoCode = typeof escapeHtml === "function"
                     ? escapeHtml(newOrder.promoCode)
