@@ -3716,8 +3716,7 @@ function handleAddReview(event, productId) {
         }
 
         document.addEventListener("DOMContentLoaded", restoreCustomerProfile);
-
-        async function submitOrder(e) {
+async function submitOrder(e) {
             e.preventDefault();
             if (isSubmittingOrder) return;
 
@@ -3749,6 +3748,7 @@ function handleAddReview(event, productId) {
                 const newOrder = {
                     id: orderNum,
                     date: "Щойно",
+                    createdAt: Date.now(),
                     customer: values.name,
                     phone: values.phone,
                     city: values.city,
@@ -3768,6 +3768,32 @@ function handleAddReview(event, productId) {
                     await sendOrderToTelegram(newOrder);
                 } catch (error) {
                     console.error("Помилка відправки замовлення в Telegram:", error);
+                }
+
+                if (typeof submitOrderToFirestore === "function") {
+                    try {
+                        await submitOrderToFirestore({
+                            orderNumber: newOrder.id,
+                            customerName: newOrder.customer,
+                            customerPhone: newOrder.phone,
+                            city: newOrder.city,
+                            branch: newOrder.branch,
+                            cityOrBranch: `м. ${newOrder.city}, ${newOrder.branch}`,
+                            payment: newOrder.payment,
+                            subtotal: newOrder.subtotal,
+                            discount: newOrder.discount,
+                            promoCode: newOrder.promoCode,
+                            promoPercent: newOrder.promoPercent,
+                            total: newOrder.total,
+                            status: newOrder.status,
+                            ttn: newOrder.ttn,
+                            items: newOrder.items,
+                            source: "cart",
+                            createdAt: newOrder.createdAt
+                        });
+                    } catch (error) {
+                        console.error("Помилка збереження замовлення у Firestore:", error);
+                    }
                 }
 
                 saveCustomerProfile(values);
@@ -3831,7 +3857,9 @@ function handleAddReview(event, productId) {
                     showToast("Замовлення прийняте, менеджер зв'яжеться з вами для підтвердження замовлення");
                 }
 
-                switchCartStep("success");
+                if (typeof switchCartStep === "function") {
+                    switchCartStep("success");
+                }
                 setTimeout(restoreCustomerProfile, 50);
             } finally {
                 isSubmittingOrder = false;
@@ -3839,7 +3867,7 @@ function handleAddReview(event, productId) {
                 if (submitBtnText) submitBtnText.textContent = "Підтвердити замовлення";
             }
         }
-
+       
 // 9. ВІДСТЕЖЕННЯ ЗАМОВЛЕННЯ (TRACK ORDER MODAL)
         function openTrackModal(prefillId = '') {
             const modal = document.getElementById('trackModal');
@@ -4157,13 +4185,93 @@ function handleAddReview(event, productId) {
                 ${ownerControlsHtml}
             `;
         }
-// 10. МІНІ-АДМІНКА ДРОПШИПЕРА (FIREBASE FIRESTORE + РЕДАГУВАННЯ + ВИДАЛЕННЯ)
+// 10. МІНІ-АДМІНКА ДРОПШИПЕРА (FIREBASE AUTH + FIRESTORE + ЗАМОВЛЕННЯ)
         const OWNER_ACCESS_KEY = "dailybox_owner_granted_v1";
-        const OWNER_ACCESS_CODE = "db-owner-2026"; // <-- Свій секретний код власника
-        const FIRESTORE_PRODUCTS_URL = "https://firestore.googleapis.com/v1/projects/dailybox-shop/databases/(default)/documents/products";
+        const OWNER_ACCESS_CODE = "db-owner-2026"; // <-- Резервний код доступу до UI кабінету
+        const OWNER_EMAIL = "misamikitcak45@gmail.com";
+        const FIREBASE_API_KEY = "AIzaSyCTufU_6xZfzkC7XxEGYxwL7cZTHszCYzM";
+        const FIRESTORE_BASE_URL = "https://firestore.googleapis.com/v1/projects/dailybox-shop/databases/(default)/documents";
+        const FIRESTORE_PRODUCTS_URL = `${FIRESTORE_BASE_URL}/products`;
+        const FIRESTORE_ORDERS_URL = `${FIRESTORE_BASE_URL}/orders`;
+        const FIREBASE_AUTH_SESSION_KEY = "dailybox_fb_auth_session_v1";
 
         let adminTempPhotos = [];
         let editingAdminProductId = null;
+        let adminOrders = [];
+
+        function getSavedAuthSession() {
+            try {
+                const raw = localStorage.getItem(FIREBASE_AUTH_SESSION_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function saveAuthSession(session) {
+            try {
+                localStorage.setItem(FIREBASE_AUTH_SESSION_KEY, JSON.stringify({
+                    idToken: session.idToken,
+                    refreshToken: session.refreshToken,
+                    email: session.email,
+                    expiresAt: Date.now() + (Number(session.expiresIn || 3600) - 60) * 1000
+                }));
+            } catch (_) {}
+        }
+
+        async function signInOwnerWithPassword(email, password) {
+            const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(FIREBASE_API_KEY)}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    email: email.trim(),
+                    password,
+                    returnSecureToken: true
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data?.error?.message || "Невірний email або пароль");
+            }
+            saveAuthSession(data);
+            return data.idToken;
+        }
+
+        async function getValidOwnerIdToken(interactivePrompt = true) {
+            const session = getSavedAuthSession();
+            if (session?.idToken && session?.expiresAt && Date.now() < session.expiresAt) {
+                return session.idToken;
+            }
+
+            if (session?.refreshToken) {
+                try {
+                    const res = await fetch(`https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(FIREBASE_API_KEY)}`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                        body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(session.refreshToken)}`
+                    });
+                    if (res.ok) {
+                        const refreshed = await res.json();
+                        saveAuthSession({
+                            idToken: refreshed.id_token,
+                            refreshToken: refreshed.refresh_token || session.refreshToken,
+                            email: session.email || OWNER_EMAIL,
+                            expiresIn: refreshed.expires_in
+                        });
+                        return refreshed.id_token;
+                    }
+                } catch (_) {}
+            }
+
+            if (!interactivePrompt) return null;
+
+            const enteredEmail = prompt("Email власника кабінету:", session?.email || OWNER_EMAIL);
+            if (!enteredEmail) throw new Error("Вхід скасовано");
+            const enteredPassword = prompt("Пароль від акаунту власника у Firebase:");
+            if (!enteredPassword) throw new Error("Пароль не введено");
+
+            return await signInOwnerWithPassword(enteredEmail, enteredPassword);
+        }
 
         function toFirestoreValue(val) {
             if (val === null || val === undefined) return { nullValue: null };
@@ -4217,17 +4325,33 @@ function handleAddReview(event, productId) {
             return prod;
         }
 
+        function firestoreDocToOrder(doc) {
+            const fields = doc.fields || {};
+            const order = {};
+            Object.entries(fields).forEach(([k, v]) => {
+                order[k] = fromFirestoreValue(v);
+            });
+            order.firestoreId = doc.name ? doc.name.split("/").pop() : null;
+            return order;
+        }
+
         async function saveProductToFirestore(productObj) {
+            const token = await getValidOwnerIdToken(true);
             const body = {
                 fields: Object.fromEntries(
                     Object.entries(productObj).map(([k, v]) => [k, toFirestoreValue(v)])
                 )
             };
 
+            const headers = {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+            };
+
             if (productObj.firestoreId) {
                 const res = await fetch(`${FIRESTORE_PRODUCTS_URL}/${encodeURIComponent(productObj.firestoreId)}`, {
                     method: "PATCH",
-                    headers: { "Content-Type": "application/json" },
+                    headers,
                     body: JSON.stringify(body)
                 });
                 if (!res.ok) throw new Error("Не вдалося оновити товар у Firestore");
@@ -4236,7 +4360,7 @@ function handleAddReview(event, productId) {
             } else {
                 const res = await fetch(FIRESTORE_PRODUCTS_URL, {
                     method: "POST",
-                    headers: { "Content-Type": "application/json" },
+                    headers,
                     body: JSON.stringify(body)
                 });
                 if (!res.ok) throw new Error("Не вдалося зберегти товар у Firestore");
@@ -4247,8 +4371,12 @@ function handleAddReview(event, productId) {
 
         async function deleteProductFromFirestore(firestoreId) {
             if (!firestoreId) return;
+            const token = await getValidOwnerIdToken(true);
             const res = await fetch(`${FIRESTORE_PRODUCTS_URL}/${encodeURIComponent(firestoreId)}`, {
-                method: "DELETE"
+                method: "DELETE",
+                headers: {
+                    "Authorization": `Bearer ${token}`
+                }
             });
             if (!res.ok) throw new Error("Не вдалося видалити товар з Firestore");
         }
@@ -4274,6 +4402,66 @@ function handleAddReview(event, productId) {
             }
         }
 
+        async function submitOrderToFirestore(orderData) {
+            const payload = {
+                customerName: String(orderData.customerName || "").trim(),
+                customerPhone: String(orderData.customerPhone || "").trim(),
+                cityOrBranch: String(orderData.cityOrBranch || orderData.delivery || "").trim(),
+                comment: String(orderData.comment || "").trim(),
+                items: Array.isArray(orderData.items) ? orderData.items : [],
+                total: Number(orderData.total) || 0,
+                status: orderData.status || "Нове",
+                source: orderData.source || "DailyBox",
+                createdAt: orderData.createdAt || Date.now()
+            };
+
+            const body = {
+                fields: Object.fromEntries(
+                    Object.entries(payload).map(([k, v]) => [k, toFirestoreValue(v)])
+                )
+            };
+
+            const res = await fetch(FIRESTORE_ORDERS_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body)
+            });
+
+            if (!res.ok) {
+                throw new Error("Не вдалося зберегти замовлення в базі");
+            }
+
+            const created = await res.json();
+            return firestoreDocToOrder(created);
+        }
+
+        async function loadOrdersFromFirestore() {
+            try {
+                const token = await getValidOwnerIdToken(false);
+                if (!token) return [];
+
+                const res = await fetch(`${FIRESTORE_ORDERS_URL}?pageSize=100`, {
+                    headers: {
+                        "Authorization": `Bearer ${token}`
+                    }
+                });
+                if (!res.ok) return [];
+                const data = await res.json();
+                if (!Array.isArray(data.documents)) {
+                    adminOrders = [];
+                    return [];
+                }
+
+                adminOrders = data.documents
+                    .map(firestoreDocToOrder)
+                    .sort((a, b) => (Number(b.createdAt || 0)) - (Number(a.createdAt || 0)));
+                return adminOrders;
+            } catch (err) {
+                console.warn("Orders load warning:", err);
+                return [];
+            }
+        }
+
         function hasOwnerAccess() {
             try {
                 const params = new URLSearchParams(window.location.search);
@@ -4295,7 +4483,7 @@ function handleAddReview(event, productId) {
             }
         }
 
-        function openAdminModal() {
+        async function openAdminModal() {
             if (!hasOwnerAccess()) {
                 const enteredCode = prompt("Введіть код доступу до Кабінету дропшипера:");
                 if (enteredCode === null) return;
@@ -4308,6 +4496,13 @@ function handleAddReview(event, productId) {
                 } catch (_) {}
             }
 
+            try {
+                await getValidOwnerIdToken(true);
+            } catch (err) {
+                showToast("Вхід у Firebase не виконано: " + err.message);
+                return;
+            }
+
             syncOwnerUiVisibility();
 
             const modal = document.getElementById("adminModal");
@@ -4316,6 +4511,7 @@ function handleAddReview(event, productId) {
             resetAdminFormState();
             switchAdminTab("add");
             updateAdminEditList();
+            loadOrdersFromFirestore();
             lucide.createIcons();
         }
 
@@ -4369,7 +4565,6 @@ function handleAddReview(event, productId) {
                 preview.textContent = `${profit} ₴ (збиток)`;
             }
         }
- 
 
         function renderAdminTempThumbs() {
             const box = document.getElementById("adminThumbPreviewContainer");
@@ -4385,7 +4580,8 @@ function handleAddReview(event, productId) {
             `).join("");
             lucide.createIcons();
         }
-function readFileAsDataUrl(file) {
+
+        function readFileAsDataUrl(file) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onload = () => resolve(reader.result);
@@ -4432,6 +4628,7 @@ function readFileAsDataUrl(file) {
                 renderAdminTempThumbs();
             }
         }
+
         function removeAdminTempPhoto(index) {
             adminTempPhotos.splice(index, 1);
             renderAdminTempThumbs();
