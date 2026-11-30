@@ -989,30 +989,45 @@
             <div id="trackResultBox" class="hidden p-4 rounded-2xl bg-darkBg border border-white/10 space-y-3"></div>
         </div>
     </div>
-
-    <!-- 6. МОДАЛЬНЕ ВІКНО: МІНІ-АДМІНКА ДРОПШИПЕРА (ДОДАТИ ТОВАР + РОЗРАХУНОК МАРЖІ) -->
-    <div id="adminModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
-        <div class="relative w-full max-w-xl bg-darkCard border border-purple-500/40 rounded-3xl overflow-hidden shadow-2xl my-auto p-6 space-y-5">
-            <div class="flex items-center justify-between border-b border-darkBorder pb-4">
+<!-- 6. МОДАЛЬНЕ ВІКНО: КАБІНЕТ ДРОПШИПЕРА (ДОДАТИ / РЕДАГУВАТИ / ВИДАЛИТИ / ЕКСПОРТ) -->
+    <div id="adminModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm overflow-y-auto">
+        <div class="relative w-full max-w-2xl bg-darkCard border border-purple-500/40 rounded-3xl shadow-2xl overflow-hidden my-auto">
+            <!-- Шапка модалки -->
+            <div class="flex items-center justify-between px-6 py-4 border-b border-darkBorder bg-white/[0.02]">
                 <div class="flex items-center gap-2.5">
                     <div class="w-10 h-10 rounded-xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-purple-400">
                         <i data-lucide="sliders" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <h3 class="text-lg font-extrabold text-white">Кабінет дропшипера (Додати товар)</h3>
-                        <p class="text-xs text-slate-400">Товар миттєво з'явиться у вітрині магазину</p>
+                        <h3 class="text-lg font-extrabold text-white">Кабінет дропшипера</h3>
+                        <p class="text-xs text-slate-400">Додавання, редагування, видалення та експорт каталогу</p>
                     </div>
                 </div>
-                <button onclick="closeAdminModal()" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white">
+                <button type="button" onclick="closeAdminModal()" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
-            <form onsubmit="handleAddNewProduct(event)" class="space-y-4">
+            <!-- Вкладки -->
+            <div class="flex flex-wrap gap-2 px-6 pt-4 border-b border-darkBorder pb-3">
+                <button type="button" id="tab-add" onclick="switchAdminTab('add')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-neonCyan/20 text-neonCyan transition-colors cursor-pointer">
+                    + Додати / Редагувати
+                </button>
+                <button type="button" id="tab-edit" onclick="switchAdminTab('edit')" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/5 transition-colors cursor-pointer">
+                    Мої товари (<span id="adminCustomCount">0</span>)
+                </button>
+                <button type="button" id="tab-export" onclick="switchAdminTab('export')" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/5 transition-colors cursor-pointer">
+                    Експорт для GitHub
+                </button>
+            </div>
+
+            <!-- ВКЛАДКА 1: ФОРМА ДОДАВАННЯ / РЕДАГУВАННЯ -->
+            <form id="adminAddProductForm" onsubmit="handleAddNewProduct(event)" class="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-medium text-slate-300 mb-1">Назва товару *</label>
-                        <input type="text" id="adminTitle" required placeholder="Напр. Портативний проектор Mini LED" class="w-full bg-darkBg border border-darkBorder focus:border-purple-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                        <input type="text" id="adminTitle" required placeholder="Напр. Портативний проектор Mini LED"
+                            class="w-full bg-darkBg border border-darkBorder focus:border-purple-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-300 mb-1">Категорія *</label>
@@ -1029,43 +1044,114 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
                             <label class="block text-[11px] font-medium text-slate-400 mb-1">Ціна дропу (закупка), ₴ *</label>
-                            <input type="number" id="adminDropPrice" oninput="calculateAdminMargin()" required min="1" value="650" class="w-full bg-darkCard border border-darkBorder focus:border-purple-400 rounded-xl px-3 py-2 text-sm text-white outline-none">
+                            <input type="number" id="adminDropPrice" oninput="calculateAdminMargin()" required min="1" value="650"
+                                class="w-full bg-darkCard border border-darkBorder focus:border-purple-400 rounded-xl px-3 py-2 text-sm text-white outline-none">
                         </div>
                         <div>
                             <label class="block text-[11px] font-medium text-slate-400 mb-1">Ціна продажу на сайті, ₴ *</label>
-                            <input type="number" id="adminSellPrice" oninput="calculateAdminMargin()" required min="1" value="1150" class="w-full bg-darkCard border border-darkBorder focus:border-neonCyan rounded-xl px-3 py-2 text-sm text-white outline-none">
+                            <input type="number" id="adminSellPrice" oninput="calculateAdminMargin()" required min="1" value="1150"
+                                class="w-full bg-darkCard border border-darkBorder focus:border-neonCyan rounded-xl px-3 py-2 text-sm text-white outline-none">
                         </div>
                         <div>
                             <label class="block text-[11px] font-medium text-slate-400 mb-1">Стара ціна (до знижки), ₴</label>
-                            <input type="number" id="adminOldPrice" min="1" value="1590" class="w-full bg-darkCard border border-darkBorder rounded-xl px-3 py-2 text-sm text-slate-300 outline-none">
+                            <input type="number" id="adminOldPrice" min="1" value="1590"
+                                class="w-full bg-darkCard border border-darkBorder rounded-xl px-3 py-2 text-sm text-slate-300 outline-none">
                         </div>
                     </div>
 
                     <div class="flex items-center justify-between pt-2 border-t border-white/5 text-xs">
                         <span class="text-slate-400">Ваш чистий заробіток (маржа з 1 замовлення):</span>
-                        <span id="adminMarginPreview" class="font-black text-base text-emerald-400">+500 ₴ (43%)</span>
+                        <span id="adminMarginPreview" class="font-black text-base text-emerald-400">+500 ₴ (43% маржі)</span>
+                    </div>
+                </div>
+
+                <!-- Фото: URL або файли з ПК -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Посилання на фото (URL)</label>
+                        <input type="url" id="adminImage" placeholder="https://images.unsplash.com/..."
+                            class="w-full bg-darkBg border border-darkBorder focus:border-purple-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Або завантажити фото з ПК (до 5 шт.)</label>
+                        <input type="file" id="adminFileInput" accept="image/*" multiple onchange="handleAdminFilesSelect(this)"
+                            class="w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-neonCyan/15 file:text-neonCyan hover:file:bg-neonCyan/25 cursor-pointer">
+                    </div>
+                </div>
+
+                <div id="adminThumbPreviewContainer" class="flex flex-wrap gap-2"></div>
+
+                <!-- Бейдж та варіанти -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Бейдж на картці</label>
+                        <input type="text" id="adminBadge" placeholder="НОВИНКА ДРОПУ"
+                            class="w-full bg-darkBg border border-darkBorder focus:border-purple-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Варіанти (через кому)</label>
+                        <input type="text" id="adminVariants" placeholder="Чорний, Білий або S, M, L"
+                            class="w-full bg-darkBg border border-darkBorder focus:border-purple-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-medium text-slate-300 mb-1">Посилання на фото (URL) або залиште порожнім для авто-фото</label>
-                    <input type="url" id="adminImage" placeholder="https://images.unsplash.com/..." class="w-full bg-darkBg border border-darkBorder focus:border-purple-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
-                </div>
-
-                <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">Опис товару для покупців *</label>
-                    <textarea id="adminDesc" required rows="2" placeholder="Коротко опишіть головні переваги товару..." class="w-full bg-darkBg border border-darkBorder focus:border-purple-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"></textarea>
+                    <textarea id="adminDesc" required rows="2" placeholder="Коротко опишіть головні переваги товару..."
+                        class="w-full bg-darkBg border border-darkBorder focus:border-purple-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"></textarea>
                 </div>
 
-                <div class="flex items-center justify-between gap-3 pt-2">
-                    <button type="button" onclick="resetCustomProducts()" class="text-xs text-slate-400 hover:text-neonMagenta underline">
-                        Скинути додані товари
+                <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                    <input type="checkbox" id="adminIsHit" checked class="rounded border-darkBorder bg-darkBg text-neonCyan">
+                    Показувати у вкладці «Хіти продажів»
+                </label>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                    <button type="button" id="adminCancelEditBtn" onclick="resetAdminFormState()"
+                        class="hidden px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-bold cursor-pointer">
+                        Скасувати редагування
                     </button>
-                    <button type="submit" class="px-6 py-3 rounded-xl font-extrabold text-darkBg bg-gradient-to-r from-neonCyan to-neonMagenta hover:opacity-95 transition-all shadow-neon-mix text-sm">
+                    <button type="submit" id="adminSubmitBtn"
+                        class="ml-auto px-6 py-3 rounded-xl font-extrabold text-darkBg bg-gradient-to-r from-neonCyan to-neonMagenta hover:opacity-95 transition-all shadow-neon-mix text-sm cursor-pointer">
                         Опублікувати товар на сайті
                     </button>
                 </div>
             </form>
+
+            <!-- ВКЛАДКА 2: СПИСОК ДОДАНИХ ТОВАРІВ (РЕДАГУВАННЯ / ВИДАЛЕННЯ) -->
+            <div id="adminEditTabPane" class="hidden p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+                <div id="adminProductsList" class="space-y-2.5"></div>
+                <div class="pt-3 border-t border-darkBorder flex justify-between items-center">
+                    <span class="text-xs text-slate-400">Товари зберігаються у вашому браузері</span>
+                    <button type="button" onclick="resetCustomProducts()"
+                        class="text-xs text-slate-400 hover:text-neonMagenta underline cursor-pointer">
+                        Скинути додані товари
+                    </button>
+                </div>
+            </div>
+
+            <!-- ВКЛАДКА 3: ЕКСПОРТ ДЛЯ ВСТАВКИ В INDEX.HTML -->
+            <div id="adminExportTabPane" class="hidden p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Щоб додані товари бачили <strong>усі покупці з будь-яких пристроїв</strong>, скопіюй цей масив і додай його в масив <code class="text-neonCyan">defaultProducts</code> у файлі <code class="text-neonCyan">index.html</code> на GitHub.
+                </p>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="exportAdminCatalogAsJson('custom')"
+                        class="px-3 py-1.5 rounded-lg bg-neonCyan/15 text-neonCyan text-xs font-bold cursor-pointer">
+                        Тільки мої нові товари
+                    </button>
+                    <button type="button" onclick="exportAdminCatalogAsJson('all')"
+                        class="px-3 py-1.5 rounded-lg bg-white/5 text-slate-300 hover:bg-white/10 text-xs font-bold cursor-pointer">
+                        Весь каталог разом
+                    </button>
+                    <button type="button" onclick="copyAdminExportCode()"
+                        class="ml-auto px-3.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 text-xs font-bold cursor-pointer">
+                        Скопіювати код
+                    </button>
+                </div>
+                <textarea id="adminExportArea" rows="10" readonly
+                    class="w-full p-3.5 rounded-xl bg-darkBg border border-darkBorder text-xs font-mono text-slate-200 focus:outline-none"></textarea>
+            </div>
         </div>
     </div>
 
