@@ -4354,45 +4354,7 @@ function handleAddReview(event, productId) {
                 preview.textContent = `${profit} ₴ (збиток)`;
             }
         }
-
-        function handleAdminFilesSelect(input) {
-            adminTempPhotos = [];
-            renderAdminTempThumbs();
-            if (!input || !input.files || input.files.length === 0) return;
-
-            Array.from(input.files).slice(0, 4).forEach(file => {
-                if (!file.type.startsWith("image/")) return;
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    compressAdminImage(e.target.result, 750, 750).then(compressed => {
-                        adminTempPhotos.push(compressed);
-                        renderAdminTempThumbs();
-                    });
-                };
-                reader.readAsDataURL(file);
-            });
-        }
-
-        function compressAdminImage(base64, maxW, maxH) {
-            return new Promise(resolve => {
-                const img = new Image();
-                img.src = base64;
-                img.onload = function() {
-                    let w = img.width;
-                    let h = img.height;
-                    if (w > maxW || h > maxH) {
-                        const ratio = Math.min(maxW / w, maxH / h);
-                        w = Math.round(w * ratio);
-                        h = Math.round(h * ratio);
-                    }
-                    const canvas = document.createElement("canvas");
-                    canvas.width = w;
-                    canvas.height = h;
-                    canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-                    resolve(canvas.toDataURL("image/jpeg", 0.72));
-                };
-            });
-        }
+ 
 
         function renderAdminTempThumbs() {
             const box = document.getElementById("adminThumbPreviewContainer");
@@ -4408,7 +4370,53 @@ function handleAddReview(event, productId) {
             `).join("");
             lucide.createIcons();
         }
+function readFileAsDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
 
+        function compressAdminImage(base64, maxW = 600, maxH = 600, quality = 0.58) {
+            return new Promise(resolve => {
+                const img = new Image();
+                img.onload = function() {
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxW || h > maxH) {
+                        const ratio = Math.min(maxW / w, maxH / h);
+                        w = Math.round(w * ratio);
+                        h = Math.round(h * ratio);
+                    }
+                    const canvas = document.createElement("canvas");
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext("2d");
+                    ctx.drawImage(img, 0, 0, w, h);
+                    resolve(canvas.toDataURL("image/jpeg", quality));
+                };
+                img.src = base64;
+            });
+        }
+
+        async function handleAdminFilesSelect(input) {
+            adminTempPhotos = [];
+            renderAdminTempThumbs();
+            if (!input || !input.files || input.files.length === 0) return;
+
+            const files = Array.from(input.files)
+                .filter(file => file.type.startsWith("image/"))
+                .slice(0, 4);
+
+            for (const file of files) {
+                const rawDataUrl = await readFileAsDataUrl(file);
+                const compressed = await compressAdminImage(rawDataUrl, 600, 600, 0.58);
+                adminTempPhotos.push(compressed);
+                renderAdminTempThumbs();
+            }
+        }
         function removeAdminTempPhoto(index) {
             adminTempPhotos.splice(index, 1);
             renderAdminTempThumbs();
