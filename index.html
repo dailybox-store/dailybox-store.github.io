@@ -3449,21 +3449,19 @@
         }
 
         // БЕЗПЕЧНА ВІДПРАВКА ЗАМОВЛЕННЯ ЧЕРЕЗ СЕРВЕРНИЙ ПРОКСІ (БЕЗ ВІДКРИТОГО ТОКЕНА В КОДІ)
-        async function sendOrderNotification(order) {
-            if (!ORDER_WEBHOOK_PROXY_URL) {
-                // Якщо проксі ще не підключено, замовлення зберігається у Firestore та localStorage без засвічення секретів у браузері
-                return;
-            }
-            const response = await fetch(ORDER_WEBHOOK_PROXY_URL, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(order)
-            });
-            if (!response.ok) {
-                throw new Error(`Order webhook error: ${response.status}`);
-            }
-        }
-
+       async function sendOrderNotification(order) {
+    if (!ORDER_WEBHOOK_PROXY_URL) {
+        return;
+    }
+    await fetch(ORDER_WEBHOOK_PROXY_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+        },
+        body: JSON.stringify(order)
+    });
+}
         const CUSTOMER_PROFILE_KEY = "dailybox_customer_profile_v1";
         let isSubmittingOrder = false;
 
