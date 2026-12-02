@@ -1,0 +1,5 @@
+
+User-agent: *
+Allow: /
+
+Sitemap: https://misamikitcak45-blip.github.io/dailybox-stor/sitemap.xml
