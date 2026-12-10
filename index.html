@@ -2611,146 +2611,168 @@
             if (!p.oldPrice || p.oldPrice <= p.price) return 0;
             return Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100);
         }
+function renderProducts() {
+    const catalogSections = document.getElementById('catalogSections');
+    const emptyState = document.getElementById('emptyState');
+    const countBadge = document.getElementById('productCountBadge');
 
-        function renderProducts() {
-            const catalogSections = document.getElementById('catalogSections');
-            const emptyState = document.getElementById('emptyState');
-            const countBadge = document.getElementById('productCountBadge');
+    const filtered = products.filter(p => {
+        const matchCat = currentCategory === 'all' ||
+                         (currentCategory === 'hits' && p.isHit) ||
+                         p.category === currentCategory;
+        if (!matchCat) return false;
+        if (!currentSearch) return true;
 
-            let filtered = products.filter(p => {
-                const matchCat = currentCategory === 'all' ||
-                                 (currentCategory === 'hits' && p.isHit) ||
-                                 p.category === currentCategory;
-                const matchSearch = !currentSearch ||
-                                    String(p.title || '').toLowerCase().includes(currentSearch) ||
-                                    String(p.description || '').toLowerCase().includes(currentSearch) ||
-                                    String(p.categoryLabel || '').toLowerCase().includes(currentSearch);
-                return matchCat && matchSearch;
-            });
+        const q = currentSearch;
+        return String(p.title || '').toLowerCase().includes(q) ||
+               String(p.description || '').toLowerCase().includes(q) ||
+               String(p.categoryLabel || '').toLowerCase().includes(q);
+    });
 
-            if (currentSort === 'price-asc') {
-                filtered.sort((a, b) => Number(a.price) - Number(b.price));
-            } else if (currentSort === 'price-desc') {
-                filtered.sort((a, b) => Number(b.price) - Number(a.price));
-            } else if (currentSort === 'discount') {
-                filtered.sort((a, b) => getDiscountPercent(b) - getDiscountPercent(a));
+    if (currentSort === 'price-asc') {
+        filtered.sort((a, b) => Number(a.price) - Number(b.price));
+    } else if (currentSort === 'price-desc') {
+        filtered.sort((a, b) => Number(b.price) - Number(a.price));
+    } else if (currentSort === 'discount') {
+        filtered.sort((a, b) => getDiscountPercent(b) - getDiscountPercent(a));
+    }
+
+    if (countBadge) countBadge.textContent = `${filtered.length} товарів`;
+
+    if (filtered.length === 0) {
+        if (catalogSections) catalogSections.classList.add('hidden');
+        if (emptyState) {
+            emptyState.classList.remove('hidden');
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons({ root: emptyState });
             }
-
-            if (countBadge) countBadge.textContent = `${filtered.length} товарів`;
-
-            if (filtered.length === 0) {
-                if (catalogSections) catalogSections.classList.add('hidden');
-                if (emptyState) emptyState.classList.remove('hidden');
-                if (typeof lucide !== 'undefined') lucide.createIcons();
-                return;
-            }
-
-            if (emptyState) emptyState.classList.add('hidden');
-            if (catalogSections) catalogSections.classList.remove('hidden');
-
-            const buildCard = (product) => {
-                const disc = getDiscountPercent(product);
-                const isFav = wishlist.some(w => String(w) === String(product.id));
-                const safeIdArg = JSON.stringify(String(product.firestoreId || product.id));
-                const safeImg = escapeHtml(sanitizeUrl(product.image));
-                const safeTitle = escapeHtml(product.title);
-                const safeBadge = escapeHtml(product.badge || 'ХІТ');
-                const safeCatLabel = escapeHtml(product.categoryLabel || '');
-                const safeDesc = escapeHtml(product.description || '');
-
-                return `
-                <article class="group relative flex flex-col bg-darkCard border border-darkBorder hover:border-neonCyan/50 rounded-3xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-neon-mix">
-                    <div class="relative aspect-[4/3] overflow-hidden bg-slate-900 cursor-pointer" onclick='openQuickView(${safeIdArg})'>
-                        <img 
-                            src="${safeImg}" 
-                            alt="${safeTitle}" 
-                            loading="lazy"
-                            decoding="async"
-                            onerror="this.src='https://placehold.co/600x450/111520/00f0ff?text=DailyBox'"
-                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        >
-                        <div class="absolute inset-0 bg-gradient-to-t from-darkCard via-transparent to-transparent opacity-65"></div>
-
-                        <div class="absolute top-3 left-3 flex flex-wrap gap-1.5 pr-10">
-                            <span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-darkBg/85 backdrop-blur-md text-neonCyan border border-neonCyan/30">
-                                ${safeBadge}
-                            </span>
-                            ${disc > 0 ? `
-                                <span class="px-2 py-1 rounded-lg text-[10px] font-extrabold bg-neonMagenta text-white shadow-neon-magenta">
-                                    -${disc}%
-                                </span>
-                            ` : ''}
-                        </div>
-
-                        <button 
-                            type="button"
-                            onclick='event.stopPropagation(); toggleWishlist(${safeIdArg})' 
-                            class="absolute top-3 right-3 w-9 h-9 rounded-xl bg-darkBg/80 backdrop-blur-md border border-white/10 flex items-center justify-center transition-all hover:scale-110 ${isFav ? 'text-neonMagenta border-neonMagenta/50' : 'text-slate-300 hover:text-white'}"
-                            title="${isFav ? 'Прибрати з обраного' : 'Додати в обране'}"
-                        >
-                            <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-neonMagenta' : ''}"></i>
-                        </button>
-                    </div>
-
-                    <div class="flex-1 flex flex-col justify-between p-4 sm:p-5 space-y-4">
-                        <div class="space-y-1.5">
-                            <div class="flex items-center justify-between text-[11px] text-slate-400">
-                                <span>${safeCatLabel}</span>
-                                ${product.oldPrice ? `<span class="line-through text-slate-500">${Number(product.oldPrice)} ₴</span>` : ''}
-                            </div>
-                            <h4 onclick='openQuickView(${safeIdArg})' class="font-bold text-white text-sm sm:text-base leading-snug line-clamp-2 cursor-pointer group-hover:text-neonCyan transition-colors">
-                                ${safeTitle}
-                            </h4>
-                            <p class="text-xs text-slate-400 line-clamp-2">
-                                ${safeDesc}
-                            </p>
-                        </div>
-
-                        <div class="pt-3 border-t border-white/5 flex items-center justify-between gap-2">
-                            <div>
-                                <span class="text-lg sm:text-xl font-black text-white">${Number(product.price)} ₴</span>
-                            </div>
-                            <button 
-                                type="button"
-                                onclick='addToCart(${safeIdArg})' 
-                                class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg font-extrabold text-xs hover:opacity-95 transition-all shadow-neon-mix flex items-center gap-1.5 shrink-0"
-                            >
-                                <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i>
-                                <span>У кошик</span>
-                            </button>
-                        </div>
-                    </div>
-                </article>
-                `;
-            };
-
-            const sections = [
-                { key: 'electronics', sectionId: 'cat-section-electronics', gridId: 'grid-electronics', countId: 'count-electronics' },
-                { key: 'clothing',    sectionId: 'cat-section-clothing',    gridId: 'grid-clothing',    countId: 'count-clothing' },
-                { key: 'home',        sectionId: 'cat-section-home',        gridId: 'grid-home',        countId: 'count-home' }
-            ];
-
-            sections.forEach(sec => {
-                const items = filtered.filter(p => String(p.category || '').toLowerCase() === sec.key);
-                const sectionEl = document.getElementById(sec.sectionId);
-                const gridEl = document.getElementById(sec.gridId);
-                const countEl = document.getElementById(sec.countId);
-
-                if (countEl) countEl.textContent = `${items.length}`;
-                if (!sectionEl || !gridEl) return;
-
-                if (items.length === 0) {
-                    sectionEl.classList.add('hidden');
-                    gridEl.innerHTML = '';
-                } else {
-                    sectionEl.classList.remove('hidden');
-                    gridEl.innerHTML = items.map(buildCard).join('');
-                }
-            });
-
-            if (typeof lucide !== 'undefined') lucide.createIcons();
         }
+        return;
+    }
 
+    if (emptyState) emptyState.classList.add('hidden');
+    if (catalogSections) catalogSections.classList.remove('hidden');
+
+    const grouped = {
+        electronics: [],
+        clothing: [],
+        home: []
+    };
+
+    for (let i = 0; i < filtered.length; i++) {
+        const p = filtered[i];
+        const catKey = String(p.category || '').toLowerCase();
+        if (grouped[catKey]) {
+            grouped[catKey].push(p);
+        }
+    }
+
+    const favSet = new Set(wishlist.map(w => String(w)));
+
+    const buildCard = (product) => {
+        const disc = getDiscountPercent(product);
+        const isFav = favSet.has(String(product.id));
+        const safeIdArg = JSON.stringify(String(product.firestoreId || product.id));
+        const safeImg = escapeHtml(sanitizeUrl(product.image));
+        const safeTitle = escapeHtml(product.title);
+        const safeBadge = escapeHtml(product.badge || 'ХІТ');
+        const safeCatLabel = escapeHtml(product.categoryLabel || '');
+        const safeDesc = escapeHtml(product.description || '');
+
+        return `
+        <article class="group relative flex flex-col bg-darkCard border border-darkBorder hover:border-neonCyan/50 rounded-3xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-neon-mix">
+            <div class="relative aspect-[4/3] overflow-hidden bg-slate-900 cursor-pointer" onclick='openQuickView(${safeIdArg})'>
+                <img 
+                    src="${safeImg}" 
+                    alt="${safeTitle}" 
+                    loading="lazy"
+                    decoding="async"
+                    onerror="this.onerror=null;this.src='https://placehold.co/600x450/111520/00f0ff?text=DailyBox'"
+                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                >
+                <div class="absolute inset-0 bg-gradient-to-t from-darkCard via-transparent to-transparent opacity-65"></div>
+
+                <div class="absolute top-3 left-3 flex flex-wrap gap-1.5 pr-10">
+                    <span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-darkBg/85 backdrop-blur-md text-neonCyan border border-neonCyan/30">
+                        ${safeBadge}
+                    </span>
+                    ${disc > 0 ? `
+                        <span class="px-2 py-1 rounded-lg text-[10px] font-extrabold bg-neonMagenta text-white shadow-neon-magenta">
+                            -${disc}%
+                        </span>
+                    ` : ''}
+                </div>
+
+                <button 
+                    type="button"
+                    onclick='event.stopPropagation(); toggleWishlist(${safeIdArg})' 
+                    class="absolute top-3 right-3 w-9 h-9 rounded-xl bg-darkBg/80 backdrop-blur-md border border-white/10 flex items-center justify-center transition-all hover:scale-110 ${isFav ? 'text-neonMagenta border-neonMagenta/50' : 'text-slate-300 hover:text-white'}"
+                    title="${isFav ? 'Прибрати з обраного' : 'Додати в обране'}"
+                >
+                    <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-neonMagenta' : ''}"></i>
+                </button>
+            </div>
+
+            <div class="flex-1 flex flex-col justify-between p-4 sm:p-5 space-y-4">
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px] text-slate-400">
+                        <span>${safeCatLabel}</span>
+                        ${product.oldPrice ? `<span class="line-through text-slate-500">${Number(product.oldPrice)} ₴</span>` : ''}
+                    </div>
+                    <h4 onclick='openQuickView(${safeIdArg})' class="font-bold text-white text-sm sm:text-base leading-snug line-clamp-2 cursor-pointer group-hover:text-neonCyan transition-colors">
+                        ${safeTitle}
+                    </h4>
+                    <p class="text-xs text-slate-400 line-clamp-2">
+                        ${safeDesc}
+                    </p>
+                </div>
+
+                <div class="pt-3 border-t border-white/5 flex items-center justify-between gap-2">
+                    <div>
+                        <span class="text-lg sm:text-xl font-black text-white">${Number(product.price)} ₴</span>
+                    </div>
+                    <button 
+                        type="button"
+                        onclick='addToCart(${safeIdArg})' 
+                        class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg font-extrabold text-xs hover:opacity-95 transition-all shadow-neon-mix flex items-center gap-1.5 shrink-0"
+                    >
+                        <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i>
+                        <span>У кошик</span>
+                    </button>
+                </div>
+            </div>
+        </article>
+        `;
+    };
+
+    const sections = [
+        { key: 'electronics', sectionId: 'cat-section-electronics', gridId: 'grid-electronics', countId: 'count-electronics' },
+        { key: 'clothing',    sectionId: 'cat-section-clothing',    gridId: 'grid-clothing',    countId: 'count-clothing' },
+        { key: 'home',        sectionId: 'cat-section-home',        gridId: 'grid-home',        countId: 'count-home' }
+    ];
+
+    sections.forEach(sec => {
+        const items = grouped[sec.key] || [];
+        const sectionEl = document.getElementById(sec.sectionId);
+        const gridEl = document.getElementById(sec.gridId);
+        const countEl = document.getElementById(sec.countId);
+
+        if (countEl) countEl.textContent = `${items.length}`;
+        if (!sectionEl || !gridEl) return;
+
+        if (items.length === 0) {
+            sectionEl.classList.add('hidden');
+            if (gridEl.innerHTML !== '') gridEl.innerHTML = '';
+        } else {
+            sectionEl.classList.remove('hidden');
+            gridEl.innerHTML = items.map(buildCard).join('');
+        }
+    });
+
+    if (typeof lucide !== 'undefined' && catalogSections) {
+        lucide.createIcons({ root: catalogSections });
+    }
+}
         function getProductGalleryItems(product) {
             const items = [];
             const seenSrc = new Set();
