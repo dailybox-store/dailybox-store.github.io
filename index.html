@@ -4663,8 +4663,7 @@ function getProductGalleryItems(product) {
                 reviews: Array.isArray(data.reviews) ? data.reviews : []
             };
         }
-
-     async function loadProductsFromFirestore() {
+async function loadProductsFromFirestore() {
     try {
         const res = await fetch(`${FIRESTORE_PRODUCTS_URL}?pageSize=100`);
         if (!res.ok) return;
