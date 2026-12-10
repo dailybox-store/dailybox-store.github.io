@@ -277,17 +277,18 @@
                                 </div>
                             </div>
 
-                            <div class="flex flex-wrap items-center gap-4 pt-1">
-                                <a href="#catalog" class="inline-flex items-center gap-2 px-7 py-4 rounded-2xl font-extrabold text-darkBg bg-gradient-to-r from-neonCyan to-neonMagenta hover:opacity-95 transition-all shadow-neon-mix hover:scale-[1.02]">
-                                    <span>Перейти до каталогу</span>
-                                    <i data-lucide="arrow-down-right" class="w-5 h-5"></i>
-                                </a>
-                                <button type="button" onclick="openTrackModal()" class="inline-flex items-center gap-2 px-5 py-4 rounded-2xl font-semibold text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-all text-sm">
-                                    <i data-lucide="truck" class="w-4 h-4 text-neonCyan"></i>
-                                    <span>Перевірити статус ТТН</span>
-                                </button>
-                            </div>
-                        </div>
+                         <div class="flex flex-wrap items-center gap-4 pt-1">
+    <a href="#catalog"
+       onclick="event.preventDefault(); isCatalogExpandedView = true; if (typeof resetCatalogPagination === 'function') resetCatalogPagination(); renderProducts(); const el = document.getElementById('catalog'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });"
+       class="inline-flex items-center gap-2 px-7 py-4 rounded-2xl font-extrabold text-darkBg bg-gradient-to-r from-neonCyan to-neonMagenta hover:opacity-95 transition-all shadow-neon-mix hover:scale-[1.02]">
+        <span>Перейти до каталогу</span>
+        <i data-lucide="arrow-down-right" class="w-5 h-5"></i>
+    </a>
+    <button type="button" onclick="openTrackModal()" class="inline-flex items-center gap-2 px-5 py-4 rounded-2xl font-semibold text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-all text-sm">
+        <i data-lucide="truck" class="w-4 h-4 text-neonCyan"></i>
+        <span>Перевірити статус ТТН</span>
+    </button>
+</div>
 
                         <!-- Права колонка: Швидкий вибір ніші -->
                         <div class="lg:col-span-5">
@@ -2631,6 +2632,81 @@ function resetAllFilters() {
             if (!p.oldPrice || p.oldPrice <= p.price) return 0;
             return Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100);
         }
+const CATALOG_PAGE_SIZE = 12;
+let isCatalogExpandedView = false;
+let categoryCurrentPage = {
+    electronics: 1,
+    clothing: 1,
+    home: 1
+};
+
+function resetCatalogPagination() {
+    categoryCurrentPage = {
+        electronics: 1,
+        clothing: 1,
+        home: 1
+    };
+}
+
+function goToCategoryPage(catKey, pageNum, totalPages, shouldScroll = false) {
+    const safePage = Math.min(Math.max(1, Number(pageNum) || 1), Math.max(1, Number(totalPages) || 1));
+    categoryCurrentPage[catKey] = safePage;
+    renderProducts();
+
+    if (shouldScroll) {
+        const secEl = document.getElementById(`cat-section-${catKey}`);
+        if (secEl) secEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+}
+
+function buildPaginationControls(catKey, currentPage, totalPages) {
+    if (totalPages <= 1) return '';
+
+    const pages = [];
+    for (let p = 1; p <= totalPages; p++) {
+        const isActive = p === currentPage;
+        pages.push(`
+            <button
+                type="button"
+                onclick="goToCategoryPage('${catKey}', ${p}, ${totalPages}, true)"
+                class="min-w-[36px] h-9 px-3 rounded-xl text-xs font-extrabold border transition-all cursor-pointer ${
+                    isActive
+                        ? 'bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg border-transparent shadow-neon-mix'
+                        : 'bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border-white/10'
+                }"
+            >
+                ${p}
+            </button>
+        `);
+    }
+
+    return `
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-3">
+            <button
+                type="button"
+                ${currentPage <= 1 ? 'disabled' : ''}
+                onclick="goToCategoryPage('${catKey}', ${currentPage - 1}, ${totalPages}, true)"
+                class="h-9 px-3.5 rounded-xl text-xs font-bold border border-white/10 bg-white/5 text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer"
+            >
+                ← Назад
+            </button>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+                ${pages.join('')}
+            </div>
+
+            <button
+                type="button"
+                ${currentPage >= totalPages ? 'disabled' : ''}
+                onclick="goToCategoryPage('${catKey}', ${currentPage + 1}, ${totalPages}, true)"
+                class="h-9 px-3.5 rounded-xl text-xs font-bold border border-white/10 bg-white/5 text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer"
+            >
+                Далі →
+            </button>
+        </div>
+    `;
+}
+
 function renderProducts() {
     const catalogSections = document.getElementById('catalogSections');
     const emptyState = document.getElementById('emptyState');
@@ -2658,6 +2734,15 @@ function renderProducts() {
     }
 
     if (countBadge) countBadge.textContent = `${filtered.length} товарів`;
+
+    const hasUserQueryOrFilter = Boolean(currentSearch) || (currentCategory && currentCategory !== 'all');
+    const shouldShowCatalogList = isCatalogExpandedView || hasUserQueryOrFilter;
+
+    if (!shouldShowCatalogList) {
+        if (catalogSections) catalogSections.classList.add('hidden');
+        if (emptyState) emptyState.classList.add('hidden');
+        return;
+    }
 
     if (filtered.length === 0) {
         if (catalogSections) catalogSections.classList.add('hidden');
@@ -2780,50 +2865,74 @@ function renderProducts() {
         if (countEl) countEl.textContent = `${items.length}`;
         if (!sectionEl || !gridEl) return;
 
+        let pagerEl = document.getElementById(`pager-${sec.key}`);
+        if (!pagerEl) {
+            pagerEl = document.createElement('div');
+            pagerEl.id = `pager-${sec.key}`;
+            sectionEl.appendChild(pagerEl);
+        }
+
         if (items.length === 0) {
             sectionEl.classList.add('hidden');
             if (gridEl.innerHTML !== '') gridEl.innerHTML = '';
-        } else {
-            sectionEl.classList.remove('hidden');
-            gridEl.innerHTML = items.map(buildCard).join('');
+            pagerEl.innerHTML = '';
+            return;
         }
+
+        sectionEl.classList.remove('hidden');
+
+        if (hasUserQueryOrFilter) {
+            gridEl.innerHTML = items.map(buildCard).join('');
+            pagerEl.innerHTML = '';
+            return;
+        }
+
+        const totalPages = Math.max(1, Math.ceil(items.length / CATALOG_PAGE_SIZE));
+        const currentPage = Math.min(Math.max(1, categoryCurrentPage[sec.key] || 1), totalPages);
+        categoryCurrentPage[sec.key] = currentPage;
+
+        const startIdx = (currentPage - 1) * CATALOG_PAGE_SIZE;
+        const pageItems = items.slice(startIdx, startIdx + CATALOG_PAGE_SIZE);
+
+        gridEl.innerHTML = pageItems.map(buildCard).join('');
+        pagerEl.innerHTML = buildPaginationControls(sec.key, currentPage, totalPages);
     });
 
     if (typeof lucide !== 'undefined' && catalogSections) {
         lucide.createIcons({ root: catalogSections });
     }
 }
-        function getProductGalleryItems(product) {
-            const items = [];
-            const seenSrc = new Set();
 
-            const addItem = (src, label) => {
-                const safeSrc = sanitizeUrl(src, '');
-                if (safeSrc && !seenSrc.has(safeSrc)) {
-                    seenSrc.add(safeSrc);
-                    items.push({ label, src: safeSrc });
-                }
-            };
+function getProductGalleryItems(product) {
+    const items = [];
+    const seenSrc = new Set();
 
-            if (product.image) {
-                addItem(product.image, (product.variants && product.variants[0]) || "Фото 1");
-            }
-
-            if (Array.isArray(product.gallery)) {
-                product.gallery.forEach((src, idx) => {
-                    addItem(src, (product.variants && product.variants[idx]) || `Фото ${idx + 1}`);
-                });
-            }
-
-            if (product.variantImages && typeof product.variantImages === "object") {
-                Object.entries(product.variantImages).forEach(([label, src]) => {
-                    addItem(src, label);
-                });
-            }
-
-            return items;
+    const addItem = (src, label) => {
+        const safeSrc = sanitizeUrl(src, '');
+        if (safeSrc && !seenSrc.has(safeSrc)) {
+            seenSrc.add(safeSrc);
+            items.push({ label, src: safeSrc });
         }
+    };
 
+    if (product.image) {
+        addItem(product.image, (product.variants && product.variants[0]) || "Фото 1");
+    }
+
+    if (Array.isArray(product.gallery)) {
+        product.gallery.forEach((src, idx) => {
+            addItem(src, (product.variants && product.variants[idx]) || `Фото ${idx + 1}`);
+        });
+    }
+
+    if (product.variantImages && typeof product.variantImages === "object") {
+        Object.entries(product.variantImages).forEach(([label, src]) => {
+            addItem(src, label);
+        });
+    }
+
+    return items;
+}
         const DAILYBOX_REVIEWS_KEY = 'dailybox_custom_reviews_v1';
 
         function getSavedReviewsMap() {
