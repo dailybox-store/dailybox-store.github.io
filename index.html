@@ -198,12 +198,10 @@
                 </div>
             </div>
 
-            <!-- Навігація категорій -->
+         
+<!-- Навігація категорій -->
             <nav class="flex items-center gap-2 overflow-x-auto pb-3 pt-1 no-scrollbar" id="categoryNav">
-                <button type="button" onclick="filterCategory('all')" data-cat="all" class="cat-btn active shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg shadow-neon-mix">
-                    Усі товари
-                </button>
-                <button type="button" onclick="filterCategory('hits')" data-cat="hits" class="cat-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-darkCard text-slate-300 border border-darkBorder hover:border-amber-400/50 hover:text-white">
+                <button type="button" onclick="filterCategory('hits')" data-cat="hits" class="cat-btn active shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg shadow-neon-mix">
                     🔥 Хіти продажів
                 </button>
                 <button type="button" onclick="filterCategory('electronics')" data-cat="electronics" class="cat-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-darkCard text-slate-300 border border-darkBorder hover:border-neonCyan/50 hover:text-white">
@@ -217,7 +215,6 @@
                 </button>
             </nav>
         </div>
-
         <!-- Мобільна навігація сторінок -->
         <div class="flex md:hidden items-center gap-1.5 px-4 pb-3 overflow-x-auto no-scrollbar">
             <button type="button" onclick="navigateToPage('catalog')" data-page-btn="catalog"
