@@ -25,9 +25,9 @@
         }
       }
     };
-  </script>
-  <script>
+
     const ORDER_WEBHOOK_PROXY_URL = "";
+    const FALLBACK_IMG = 'https://placehold.co/600x450/111520/00f0ff?text=DailyBox';
 
     function escapeHtml(value) {
       return String(value ?? '')
@@ -38,23 +38,65 @@
         .replace(/'/g, '&#39;');
     }
 
-    function sanitizeUrl(url, fallback = 'https://placehold.co/600x450/111520/00f0ff?text=DailyBox') {
+    function sanitizeUrl(url, fallback = FALLBACK_IMG) {
       const raw = String(url ?? '').trim();
       if (!raw) return fallback;
-      if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-zA-Z0-9+/=]+$/i.test(raw)) {
-        return raw;
-      }
-      if (/^(\.\/|\.\.\/|\/)?[a-zA-Z0-9_\-./() %]+$/i.test(raw) && !raw.startsWith('//')) {
-        return raw;
-      }
+      if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-zA-Z0-9+/=]+$/i.test(raw)) return raw;
+      if (/^(\.\/|\.\.\/|\/)?[a-zA-Z0-9_\-./() %]+$/i.test(raw) && !raw.startsWith('//')) return raw;
       try {
         const parsed = new URL(raw, window.location.origin);
-        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
-          return parsed.href;
-        }
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return parsed.href;
       } catch (_) {}
       return fallback;
     }
+
+    function safeJsonParse(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? (JSON.parse(raw) ?? fallback) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function copyTextToClipboard(text, successMsg = 'Скопійовано!') {
+      const str = String(text ?? '').trim();
+      if (!str) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(str).then(() => showToast(successMsg)).catch(() => fallbackCopy(str, successMsg));
+      } else {
+        fallbackCopy(str, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, msg) {
+      const el = document.createElement('textarea');
+      el.value = text;
+      el.setAttribute('readonly', '');
+      el.style.cssText = 'position:absolute;left:-9999px';
+      document.body.appendChild(el);
+      el.select();
+      try {
+        document.execCommand('copy');
+        showToast(msg);
+      } catch (_) {}
+      document.body.removeChild(el);
+    }
+
+    window.handleImgError = function(img) {
+      const retries = Number(img.dataset.retries || 0);
+      if (retries < 2) {
+        img.dataset.retries = String(retries + 1);
+        const rawSrc = img.dataset.rawSrc || img.src;
+        const sep = rawSrc.includes('?') ? '&' : '?';
+        setTimeout(() => { img.src = `${rawSrc}${sep}_r=${retries + 1}_${Date.now()}`; }, 350 * (retries + 1));
+        return;
+      }
+      img.onerror = null;
+      if (img.parentElement) img.parentElement.classList.remove('animate-pulse');
+      img.classList.remove('opacity-0');
+      img.src = FALLBACK_IMG;
+    };
   </script>
 </head>
 <body class="bg-darkBg text-slate-100 min-h-screen flex flex-col selection:bg-neonCyan/20 selection:text-neonCyan">
@@ -63,22 +105,14 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <div class="flex items-center gap-4">
         <a href="#catalog" onclick="navigateToPage('catalog'); return false;" class="flex items-center gap-2.5 group">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-neonCyan to-neonMagenta flex items-center justify-center text-darkBg font-black text-base shadow-neon-mix">
-            DB
-          </div>
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-neonCyan to-neonMagenta flex items-center justify-center text-darkBg font-black text-base shadow-neon-mix">DB</div>
           <span class="font-black text-lg tracking-tight text-white group-hover:text-neonCyan transition-colors">DailyBox</span>
         </a>
 
         <nav class="hidden md:flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10">
-          <button type="button" data-page-btn="catalog" onclick="navigateToPage('catalog')" class="page-nav-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-neonCyan text-darkBg transition-all cursor-pointer">
-            Каталог
-          </button>
-          <button type="button" data-page-btn="delivery" onclick="navigateToPage('delivery')" class="page-nav-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition-all cursor-pointer">
-            Доставка та оплата
-          </button>
-          <button type="button" data-page-btn="contacts" onclick="navigateToPage('contacts')" class="page-nav-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition-all cursor-pointer">
-            Контакти
-          </button>
+          <button type="button" data-page-btn="catalog" onclick="navigateToPage('catalog')" class="page-nav-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-neonCyan text-darkBg transition-all cursor-pointer">Каталог</button>
+          <button type="button" data-page-btn="delivery" onclick="navigateToPage('delivery')" class="page-nav-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition-all cursor-pointer">Доставка та оплата</button>
+          <button type="button" data-page-btn="contacts" onclick="navigateToPage('contacts')" class="page-nav-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition-all cursor-pointer">Контакти</button>
         </nav>
       </div>
 
@@ -119,7 +153,7 @@
       </div>
     </div>
 
-    <div class="lg:hidden px-4 pb-3">
+    <div class="lg:hidden px-4 pb-3 space-y-2">
       <div class="relative">
         <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5 pointer-events-none"></i>
         <input
@@ -129,6 +163,11 @@
           placeholder="Пошук у DailyBox..."
           class="w-full bg-darkCard border border-darkBorder focus:border-neonCyan rounded-xl pl-10 pr-4 py-2 text-xs text-white placeholder-slate-500 outline-none"
         />
+      </div>
+      <div class="flex md:hidden items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10">
+        <button type="button" data-page-btn="catalog" onclick="navigateToPage('catalog')" class="page-nav-btn flex-1 py-1.5 rounded-lg text-[11px] font-bold bg-neonCyan text-darkBg cursor-pointer">Каталог</button>
+        <button type="button" data-page-btn="delivery" onclick="navigateToPage('delivery')" class="page-nav-btn flex-1 py-1.5 rounded-lg text-[11px] font-bold text-slate-300 cursor-pointer">Доставка</button>
+        <button type="button" data-page-btn="contacts" onclick="navigateToPage('contacts')" class="page-nav-btn flex-1 py-1.5 rounded-lg text-[11px] font-bold text-slate-300 cursor-pointer">Контакти</button>
       </div>
     </div>
   </header>
@@ -140,12 +179,8 @@
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-neonCyan/10 border border-neonCyan/30 text-neonCyan text-xs font-bold">
             <span>Швидка відправка по Україні • Оплата при отриманні</span>
           </div>
-          <h1 class="text-2xl sm:text-4xl font-black text-white tracking-tight">
-            Трендові товари для дому, стилю та щоденного комфорту
-          </h1>
-          <p id="catalogSubtitle" class="text-xs sm:text-sm text-slate-400">
-            Оберіть категорію нижче або скористайтесь пошуком, щоб відкрити каталог.
-          </p>
+          <h1 class="text-2xl sm:text-4xl font-black text-white tracking-tight">Трендові товари для дому, стилю та щоденного комфорту</h1>
+          <p id="catalogSubtitle" class="text-xs sm:text-sm text-slate-400">Оберіть категорію нижче або скористайтесь пошуком, щоб відкрити каталог.</p>
         </div>
 
         <div class="w-full lg:w-auto bg-darkBg/80 border border-white/10 rounded-2xl p-4 space-y-2.5">
@@ -159,30 +194,18 @@
           </div>
           <div class="flex items-center justify-between gap-3 pt-1 border-t border-white/10">
             <span class="text-xs text-slate-300">Промокод <strong class="font-mono text-neonMagenta">DAILY10</strong> (-10%)</span>
-            <button type="button" onclick="copyPromoCode()" class="px-2.5 py-1 rounded-lg bg-neonCyan/15 hover:bg-neonCyan/25 text-neonCyan text-[11px] font-bold cursor-pointer">
-              Копіювати
-            </button>
+            <button type="button" onclick="copyTextToClipboard('DAILY10', 'Промокод DAILY10 скопійовано!')" class="px-2.5 py-1 rounded-lg bg-neonCyan/15 hover:bg-neonCyan/25 text-neonCyan text-[11px] font-bold cursor-pointer">Копіювати</button>
           </div>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-4 bg-darkCard border border-darkBorder rounded-2xl p-3 sm:p-4">
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="filterCategory('all')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/15 text-white transition-all cursor-pointer">
-            Усі товари
-          </button>
-          <button type="button" onclick="filterCategory('hits')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-all cursor-pointer">
-            Хіти продажів
-          </button>
-          <button type="button" onclick="filterCategory('electronics')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-all cursor-pointer">
-            Електроніка (<span id="count-electronics">0</span>)
-          </button>
-          <button type="button" onclick="filterCategory('clothing')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-all cursor-pointer">
-            Одяг та стиль (<span id="count-clothing">0</span>)
-          </button>
-          <button type="button" onclick="filterCategory('home')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-all cursor-pointer">
-            Товари для дому (<span id="count-home">0</span>)
-          </button>
+          <button type="button" data-cat-btn="all" onclick="filterCategory('all')" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white/15 text-white transition-all cursor-pointer">Усі товари</button>
+          <button type="button" data-cat-btn="hits" onclick="filterCategory('hits')" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-all cursor-pointer">Хіти продажів</button>
+          <button type="button" data-cat-btn="electronics" onclick="filterCategory('electronics')" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-all cursor-pointer">Електроніка (<span id="count-electronics">0</span>)</button>
+          <button type="button" data-cat-btn="clothing" onclick="filterCategory('clothing')" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-all cursor-pointer">Одяг та стиль (<span id="count-clothing">0</span>)</button>
+          <button type="button" data-cat-btn="home" onclick="filterCategory('home')" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-all cursor-pointer">Товари для дому (<span id="count-home">0</span>)</button>
         </div>
 
         <div class="flex items-center gap-3">
@@ -215,9 +238,7 @@
         <i data-lucide="search-x" class="w-10 h-10 text-slate-500 mx-auto"></i>
         <h3 class="text-base font-bold text-white">Нічого не знайдено</h3>
         <p class="text-xs text-slate-400">Спробуйте змінити запит або скинути фільтри.</p>
-        <button type="button" onclick="resetAllFilters()" class="px-4 py-2 rounded-xl bg-neonCyan text-darkBg font-extrabold text-xs cursor-pointer">
-          Скинути фільтри
-        </button>
+        <button type="button" onclick="resetAllFilters()" class="px-4 py-2 rounded-xl bg-neonCyan text-darkBg font-extrabold text-xs cursor-pointer">Скинути фільтри</button>
       </div>
 
       <div class="space-y-3">
@@ -228,18 +249,14 @@
               <span>Як швидко відправляється замовлення?</span>
               <i data-lucide="chevron-down" class="faq-icon w-4 h-4 text-slate-400 transition-transform"></i>
             </button>
-            <div class="faq-content hidden px-5 pb-4 text-xs text-slate-300">
-              Більшість замовлень відправляємо в день оформлення або наступного дня Новою Поштою по Україні.
-            </div>
+            <div class="faq-content hidden px-5 pb-4 text-xs text-slate-300">Більшість замовлень відправляємо в день оформлення або наступного дня Новою Поштою по Україні.</div>
           </div>
           <div class="bg-darkCard border border-darkBorder rounded-2xl overflow-hidden">
             <button type="button" onclick="toggleFaq(1)" class="w-full px-5 py-4 text-left flex items-center justify-between text-sm font-bold text-white cursor-pointer">
               <span>Чи можна оплатити при отриманні?</span>
               <i data-lucide="chevron-down" class="faq-icon w-4 h-4 text-slate-400 transition-transform"></i>
             </button>
-            <div class="faq-content hidden px-5 pb-4 text-xs text-slate-300">
-              Так, доступний накладений платіж у відділенні Нової Пошти після огляду товару.
-            </div>
+            <div class="faq-content hidden px-5 pb-4 text-xs text-slate-300">Так, доступний накладений платіж у відділенні Нової Пошти після огляду товару.</div>
           </div>
         </div>
       </div>
@@ -247,31 +264,21 @@
 
     <section id="page-delivery" class="app-page hidden bg-darkCard border border-darkBorder rounded-3xl p-6 sm:p-8 space-y-4">
       <h2 class="text-2xl font-black text-white">Доставка та оплата</h2>
-      <p class="text-sm text-slate-300 leading-relaxed">
-        Доставка здійснюється по всій Україні службою Нова Пошта (відділення, поштомат або кур'єр). Оплата — при отриманні або за домовленістю з менеджером.
-      </p>
-      <button type="button" onclick="navigateToPage('catalog')" class="px-4 py-2.5 rounded-xl bg-neonCyan text-darkBg font-extrabold text-xs cursor-pointer">
-        ← Повернутися до каталогу
-      </button>
+      <p class="text-sm text-slate-300 leading-relaxed">Доставка здійснюється по всій Україні службою Нова Пошта (відділення, поштомат або кур'єр). Оплата — при отриманні або за домовленістю з менеджером.</p>
+      <button type="button" onclick="navigateToPage('catalog')" class="px-4 py-2.5 rounded-xl bg-neonCyan text-darkBg font-extrabold text-xs cursor-pointer">← Повернутися до каталогу</button>
     </section>
 
     <section id="page-contacts" class="app-page hidden bg-darkCard border border-darkBorder rounded-3xl p-6 sm:p-8 space-y-4">
       <h2 class="text-2xl font-black text-white">Контакти</h2>
-      <p class="text-sm text-slate-300 leading-relaxed">
-        Підтримка клієнтів DailyBox працює щодня. Для відстеження замовлення скористайтесь кнопкою «Статус замовлення» у верхньому меню.
-      </p>
-      <button type="button" onclick="navigateToPage('catalog')" class="px-4 py-2.5 rounded-xl bg-neonCyan text-darkBg font-extrabold text-xs cursor-pointer">
-        ← Повернутися до каталогу
-      </button>
+      <p class="text-sm text-slate-300 leading-relaxed">Підтримка клієнтів DailyBox працює щодня. Для відстеження замовлення скористайтесь кнопкою «Статус замовлення» у верхньому меню.</p>
+      <button type="button" onclick="navigateToPage('catalog')" class="px-4 py-2.5 rounded-xl bg-neonCyan text-darkBg font-extrabold text-xs cursor-pointer">← Повернутися до каталогу</button>
     </section>
   </main>
 
   <footer class="border-t border-darkBorder bg-darkCard/60 py-6 mt-10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-400">
       <span>© 2026 DailyBox. Усі права захищено.</span>
-      <button type="button" onclick="openAdminModal()" class="text-slate-400 hover:text-neonCyan font-semibold cursor-pointer">
-        Кабінет власника
-      </button>
+      <button type="button" onclick="openAdminModal()" class="text-slate-400 hover:text-neonCyan font-semibold cursor-pointer">Кабінет власника</button>
     </div>
   </footer>
 
@@ -347,9 +354,7 @@
 
       <div id="cartStepSuccess" class="hidden space-y-4">
         <div id="receiptBox" class="p-4 rounded-2xl bg-darkBg border border-white/10 space-y-2 text-xs"></div>
-        <button id="trackNewOrderBtn" type="button" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs cursor-pointer">
-          Відстежити замовлення
-        </button>
+        <button id="trackNewOrderBtn" type="button" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs cursor-pointer">Відстежити замовлення</button>
       </div>
     </div>
 
@@ -362,13 +367,11 @@
         <span class="text-xs text-slate-400 font-semibold">Разом:</span>
         <strong id="cartTotalPrice" class="text-xl font-black text-white">0 ₴</strong>
       </div>
-      <button type="button" onclick="switchCartStep('checkout')" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg font-extrabold text-xs shadow-neon-mix cursor-pointer">
-        Оформити замовлення
-      </button>
+      <button type="button" onclick="switchCartStep('checkout')" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg font-extrabold text-xs shadow-neon-mix cursor-pointer">Оформити замовлення</button>
     </div>
   </aside>
 
-  <!-- Швидкий перегляд, обране, відстеження та кабінет власника -->
+  <!-- Модальні вікна -->
   <div id="quickViewModal" onclick="if (event.target === this) closeQuickView();" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4">
     <div class="relative w-full max-w-4xl bg-darkCard border border-darkBorder rounded-3xl overflow-hidden">
       <button type="button" onclick="closeQuickView()" class="absolute top-4 right-4 z-20 w-9 h-9 rounded-xl bg-darkBg/85 border border-white/15 text-white flex items-center justify-center cursor-pointer">✕</button>
@@ -485,26 +488,20 @@
 
         <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
           <button id="adminCancelEditBtn" type="button" onclick="resetAdminFormState()" class="hidden px-4 py-2.5 rounded-xl bg-white/10 text-xs font-bold text-white cursor-pointer">Скасувати редагування</button>
-          <button id="adminSubmitBtn" type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg font-extrabold text-xs cursor-pointer">
-            Опублікувати товар на сайті
-          </button>
+          <button id="adminSubmitBtn" type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg font-extrabold text-xs cursor-pointer">Опублікувати товар на сайті</button>
         </div>
       </form>
 
       <div id="adminEditTabPane" class="hidden space-y-3">
         <div class="flex justify-end">
-          <button type="button" onclick="resetCustomProducts()" class="px-3 py-1.5 rounded-xl bg-neonMagenta/15 text-neonMagenta text-xs font-bold cursor-pointer">
-            Видалити всі власні товари
-          </button>
+          <button type="button" onclick="resetCustomProducts()" class="px-3 py-1.5 rounded-xl bg-neonMagenta/15 text-neonMagenta text-xs font-bold cursor-pointer">Видалити всі власні товари</button>
         </div>
         <div id="adminProductsList" class="space-y-2.5"></div>
       </div>
 
       <div id="adminOrdersTabPane" class="hidden space-y-3">
         <div class="flex justify-end">
-          <button type="button" onclick="refreshAdminOrders()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white cursor-pointer">
-            Оновити список
-          </button>
+          <button type="button" onclick="loadOrdersFromFirestore()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white cursor-pointer">Оновити список</button>
         </div>
         <div id="adminOrdersList" class="space-y-3"></div>
       </div>
@@ -513,7 +510,7 @@
         <div class="flex gap-2">
           <button type="button" onclick="exportAdminCatalogAsJson('custom')" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold text-white cursor-pointer">Лише додані</button>
           <button type="button" onclick="exportAdminCatalogAsJson('all')" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold text-white cursor-pointer">Весь каталог</button>
-          <button type="button" onclick="copyAdminExportCode()" class="px-3 py-1.5 rounded-xl bg-neonCyan text-darkBg text-xs font-extrabold cursor-pointer">Копіювати JSON</button>
+          <button type="button" onclick="copyTextToClipboard(document.getElementById('adminExportArea')?.value, 'JSON-код скопійовано в буфер обміну!')" class="px-3 py-1.5 rounded-xl bg-neonCyan text-darkBg text-xs font-extrabold cursor-pointer">Копіювати JSON</button>
         </div>
         <textarea id="adminExportArea" rows="10" readonly class="w-full bg-darkBg border border-darkBorder rounded-xl p-3 text-xs font-mono text-slate-300 outline-none"></textarea>
       </div>
@@ -527,8 +524,7 @@
 
   <div id="toast" class="fixed bottom-5 right-5 z-[70] px-4 py-3 rounded-2xl bg-darkCard border border-neonCyan/40 text-xs font-bold text-white shadow-neon-mix opacity-0 translate-y-4 pointer-events-none transition-all duration-300">
     <span id="toastMessage"></span>
-  </div>
-  <script>
+  </div><script>
     const defaultProducts = [
       {
         id: 239,
@@ -550,11 +546,7 @@
           "Відправка по Україні"
         ],
         variantsLabel: "Ракурс / комплект",
-        variants: [
-          "Промо-огляд характеристик",
-          "М'ясорубка та коробка RB-2319",
-          "М'ясорубка збоку (білий фон)"
-        ],
+        variants: ["Промо-огляд характеристик", "М'ясорубка та коробка RB-2319", "М'ясорубка збоку (білий фон)"],
         variantImages: {
           "Промо-огляд характеристик": "./7055794686_moschnaya-elektricheskaya-myasorubka.jpg",
           "М'ясорубка та коробка RB-2319": "./7055793698_moschnaya-elektricheskaya-myasorubka.jpg",
@@ -581,10 +573,7 @@
           "Відправка по Україні"
         ],
         variantsLabel: "Ракурс / комплект",
-        variants: [
-          "М'ясорубка, коробка та повний комплект",
-          "М'ясорубка з насадкою для томатів"
-        ],
+        variants: ["М'ясорубка, коробка та повний комплект", "М'ясорубка з насадкою для томатів"],
         variantImages: {
           "М'ясорубка, коробка та повний комплект": "./4875987709_myasorubka-elektricheskaya-crownberg.jpg",
           "М'ясорубка з насадкою для томатів": "./4875987710_myasorubka-elektricheskaya-crownberg.jpg"
@@ -604,17 +593,9 @@
         reviewsCount: 1,
         image: "./7248888643_kapelnaya-kofevarka-na.jpg",
         description: "Крапельна кавоварка BITEK BT-100 об'ємом 1000 мл та потужністю 2800 Вт з багаторазовим фільтром і системою антикрапля.",
-        specs: [
-          "Потужність: 2800 Вт, об'єм: 1000 мл",
-          "Фільтр: постійний багаторазовий + система Anti-drip"
-        ],
+        specs: ["Потужність: 2800 Вт, об'єм: 1000 мл", "Фільтр: постійний багаторазовий + система Anti-drip"],
         variantsLabel: "Ракурс / деталі",
-        variants: [
-          "Кавоварка BITEK BT-100",
-          "Схема вузлів і керування",
-          "Фільтр та засипання кави",
-          "Коробка та характеристики"
-        ],
+        variants: ["Кавоварка BITEK BT-100", "Схема вузлів і керування", "Фільтр та засипання кави", "Коробка та характеристики"],
         variantImages: {
           "Кавоварка BITEK BT-100": "./7248888643_kapelnaya-kofevarka-na.jpg",
           "Схема вузлів і керування": "./7248888645_kapelnaya-kofevarka-na.jpg",
@@ -636,16 +617,9 @@
         reviewsCount: 1,
         image: "./6541036746_nabor-kuhonnyh-nozhej.jpg",
         description: "Кухонний набір з 7 предметів у коричневому дизайні на зручній підставці для щоденного приготування страв.",
-        specs: [
-          "Комплектація: 7 предметів (ножі, кухонні ножиці та підставка)",
-          "В наявності"
-        ],
+        specs: ["Комплектація: 7 предметів (ножі, кухонні ножиці та підставка)", "В наявності"],
         variantsLabel: "Ракурс / деталі",
-        variants: [
-          "Набір на підставці та приклади нарізки",
-          "Усі ножі та ножиці розкладені",
-          "Кухонні ножиці зблизька"
-        ],
+        variants: ["Набір на підставці та приклади нарізки", "Усі ножі та ножиці розкладені", "Кухонні ножиці зблизька"],
         variantImages: {
           "Набір на підставці та приклади нарізки": "./6541036746_nabor-kuhonnyh-nozhej.jpg",
           "Усі ножі та ножиці розкладені": "./6541036745_nabor-kuhonnyh-nozhej.jpg",
@@ -666,17 +640,9 @@
         reviewsCount: 1,
         image: "./7875407123_nastolnaya-dvuhyarusnaya-polka-organajzer.webp",
         description: "Двоярусна настільна полиця-органайзер Techno Kitchen Seasoning 52×24×39 см для спецій, олії та кухонного приладдя.",
-        specs: [
-          "Розміри: 52 × 24 × 39 см, 2 яруси",
-          "В наявності"
-        ],
+        specs: ["Розміри: 52 × 24 × 39 см, 2 яруси", "В наявності"],
         variantsLabel: "Ракурс / приклад",
-        variants: [
-          "Порожня полиця-органайзер",
-          "Габарити (52×24×39 см)",
-          "Приклад наповнення (спеції та олія)",
-          "Варіант розміщення з вінчиком"
-        ],
+        variants: ["Порожня полиця-органайзер", "Габарити (52×24×39 см)", "Приклад наповнення (спеції та олія)", "Варіант розміщення з вінчиком"],
         variantImages: {
           "Порожня полиця-органайзер": "./7875407123_nastolnaya-dvuhyarusnaya-polka-organajzer.webp",
           "Габарити (52×24×39 см)": "./7875407126_nastolnaya-dvuhyarusnaya-polka-organajzer.webp",
@@ -698,16 +664,9 @@
         reviewsCount: 1,
         image: "./248RWA140-3R-ager (1).jpeg",
         description: "Жіночі зимові черевики-снікерси сірого кольору з утепленням на хутрі, шнурівкою та бічною блискавкою.",
-        specs: [
-          "Сезон: зима (утеплення штучним хутром)",
-          "Розміри: 36, 37, 38, 39, 40, 41",
-          "Відправка по Україні"
-        ],
+        specs: ["Сезон: зима (утеплення штучним хутром)", "Розміри: 36, 37, 38, 39, 40, 41", "Відправка по Україні"],
         variantsLabel: "Ракурс / деталі",
-        variants: [
-          "Колаж ракурсів (профіль, образ, ззаду)",
-          "Вигляд у повний зріст / на нозі"
-        ],
+        variants: ["Колаж ракурсів (профіль, образ, ззаду)", "Вигляд у повний зріст / на нозі"],
         variantImages: {
           "Колаж ракурсів (профіль, образ, ззаду)": "./248RWA140-3R-ager (1).jpeg",
           "Вигляд у повний зріст / на нозі": "./248RWA140-3R-ager (1).jpeg"
@@ -727,20 +686,9 @@
         reviewsCount: 1,
         image: "./image-248rtm550-chernyj-1.jpeg",
         description: "Жіночі зимові черевики-берці чорного кольору на тракторній підошві з утепленням із густого штучного хутра.",
-        specs: [
-          "Сезон: зима (утеплення густим штучним хутром)",
-          "Розміри: 36, 37, 38, 39, 40, 41",
-          "Відправка по Україні"
-        ],
+        specs: ["Сезон: зима (утеплення густим штучним хутром)", "Розміри: 36, 37, 38, 39, 40, 41", "Відправка по Україні"],
         variantsLabel: "Ракурс / деталі",
-        variants: [
-          "Вигляд збоку (профіль)",
-          "На нозі (образ)",
-          "Вигляд спереду",
-          "Вигляд ззаду",
-          "Внутрішнє хутро та блискавка",
-          "Рельєфний протектор підошви"
-        ],
+        variants: ["Вигляд збоку (профіль)", "На нозі (образ)", "Вигляд спереду", "Вигляд ззаду", "Внутрішнє хутро та блискавка", "Рельєфний протектор підошви"],
         variantImages: {
           "Вигляд збоку (профіль)": "./image-248rtm550-chernyj-1.jpeg",
           "На нозі (образ)": "./image-248rtm550-chernyj-2.jpeg",
@@ -764,21 +712,9 @@
         reviewsCount: 1,
         image: "./image-257r123-seryj-2.jpeg",
         description: "Жіночий повсякденний костюм 257R123 з меланжевого трикотажу: світшот з коміром-хомутом та штани-джогери.",
-        specs: [
-          "Кольори: сірий, персиковий, рожевий",
-          "Розміри: S, M, L, XL",
-          "Відправка по Україні"
-        ],
+        specs: ["Кольори: сірий, персиковий, рожевий", "Розміри: S, M, L, XL", "Відправка по Україні"],
         variantsLabel: "Колір / ракурс",
-        variants: [
-          "Сірий (спереду)",
-          "Сірий (ззаду)",
-          "Сірий (комір зблизька)",
-          "Персиковий (комір та фактура)",
-          "Персиковий (пояс і нашивка)",
-          "Рожевий (у повний зріст)",
-          "Рожевий (спереду)"
-        ],
+        variants: ["Сірий (спереду)", "Сірий (ззаду)", "Сірий (комір зблизька)", "Персиковий (комір та фактура)", "Персиковий (пояс і нашивка)", "Рожевий (у повний зріст)", "Рожевий (спереду)"],
         variantImages: {
           "Сірий (спереду)": "./image-257r123-seryj-2.jpeg",
           "Сірий (ззаду)": "./image-257r123-seryj-4.jpeg",
@@ -972,10 +908,7 @@
         description: "Куртка жіноча демісезонна з капюшоном у шоколадному та чорному кольорах.",
         specs: ["Сезон: демісезон", "Відправка в день замовлення"],
         variantsLabel: "Колір і розмір",
-        variants: [
-          "Шоколадний (M)", "Шоколадний (L)", "Шоколадний (XL)",
-          "Чорний (M)", "Чорний (L)", "Чорний (XL)"
-        ],
+        variants: ["Шоколадний (M)", "Шоколадний (L)", "Шоколадний (XL)", "Чорний (M)", "Чорний (L)", "Чорний (XL)"],
         variantImages: {
           "Шоколадний (M)": "./image-129rdx-029-shokoladnyj-1.jpeg",
           "Шоколадний (L)": "./image-129rdx-029-shokoladnyj-1.jpeg",
@@ -1100,16 +1033,575 @@
       }
     ];
 
-    function safeJsonParse(key, fallback) {
+    let customProducts = safeJsonParse('dailybox_custom_products', []);
+    if (!Array.isArray(customProducts)) customProducts = [];
+
+    let products = [...customProducts, ...defaultProducts];
+    let cart = safeJsonParse('dailybox_cart', []);
+    if (!Array.isArray(cart)) cart = [];
+
+    let wishlist = safeJsonParse('dailybox_wishlist', []);
+    if (!Array.isArray(wishlist)) wishlist = [];
+
+    let orders = safeJsonParse('dailybox_orders', [
+      {
+        id: "DB-1024",
+        date: "Сьогодні, 11:20",
+        customer: "Коваленко Артем",
+        city: "Київ",
+        branch: "Відділення №12",
+        payment: "Накладений платіж при отриманні",
+        total: 899,
+        status: "Відправлено Новою Поштою",
+        ttn: "20450987654321",
+        items: [{ title: "Бездротовий тример для стрижки 6 в 1 VGR V-029", qty: 1, variant: "Основні характеристики" }]
+      }
+    ]);
+    if (!Array.isArray(orders)) orders = [];
+
+    let currentCategory = 'all';
+    let currentSearch = '';
+    let currentSort = 'popular';
+    let promoDiscountPercent = 0;
+    let selectedModalVariant = '';
+    let currentQuickViewProduct = null;
+    let searchDebounceTimer = null;
+
+    const CATALOG_PAGE_SIZE = 8;
+    let isCatalogExpandedView = false;
+    let categoryCurrentPage = { electronics: 1, clothing: 1, home: 1 };
+
+    function saveState() {
       try {
-        const raw = localStorage.getItem(key);
-        if (!raw) return fallback;
-        const parsed = JSON.parse(raw);
-        return parsed ?? fallback;
-      } catch (_) {
-        return fallback;
+        localStorage.setItem('dailybox_cart', JSON.stringify(cart));
+        localStorage.setItem('dailybox_wishlist', JSON.stringify(wishlist));
+        localStorage.setItem('dailybox_orders', JSON.stringify(orders));
+        localStorage.setItem('dailybox_custom_products', JSON.stringify(customProducts));
+      } catch (e) {
+        console.warn('LocalStorage quota warning:', e);
       }
     }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderProducts();
+      updateCartUI();
+      updateWishlistBadge();
+      startCountdownTimer();
+      restoreCustomerProfile();
+      loadProductsFromFirestore();
+
+      const hash = window.location.hash.replace('#', '').trim();
+      if (hash && hash !== 'catalog') navigateToPage(hash);
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    });
+  </script><script>
+    const defaultProducts = [
+      {
+        id: 239,
+        title: "М'ясорубка електрична Rainberg RB-2319 на 3000 Вт, колір чорний",
+        category: "home",
+        categoryLabel: "Товари для дому",
+        isHit: false,
+        price: 1890,
+        oldPrice: 2290,
+        badge: "RAINBERG RB-2319 • 3000 Вт",
+        rating: 5.0,
+        reviewsCount: 1,
+        image: "./7055794686_moschnaya-elektricheskaya-myasorubka.jpg",
+        description: "Потужна електрична м'ясорубка Rainberg RB-2319 на 3000 Вт у чорному корпусі з продуктивністю до 1 кг/хв. Оснащена функцією реверсу (ON / O / R), захистом двигуна від перевантаження та металевим лотком.",
+        specs: [
+          "Потужність: 3000 Вт, продуктивність до 1 кг/хв",
+          "Функції: реверс, захист двигуна від перевантаження",
+          "Конструкція: чорний корпус, металевий лоток та горловина",
+          "Відправка по Україні"
+        ],
+        variantsLabel: "Ракурс / комплект",
+        variants: ["Промо-огляд характеристик", "М'ясорубка та коробка RB-2319", "М'ясорубка збоку (білий фон)"],
+        variantImages: {
+          "Промо-огляд характеристик": "./7055794686_moschnaya-elektricheskaya-myasorubka.jpg",
+          "М'ясорубка та коробка RB-2319": "./7055793698_moschnaya-elektricheskaya-myasorubka.jpg",
+          "М'ясорубка збоку (білий фон)": "./7055793697_moschnaya-elektricheskaya-myasorubka.jpg"
+        },
+        reviews: []
+      },
+      {
+        id: 224,
+        title: "М'ясорубка електрична Crownberg CB-4213 з насадкою для томата (3000 Вт)",
+        category: "home",
+        categoryLabel: "Товари для дому",
+        isHit: false,
+        price: 2090,
+        oldPrice: 2490,
+        badge: "CROWNBERG CB-4213",
+        rating: 5.0,
+        reviewsCount: 1,
+        image: "./4875987709_myasorubka-elektricheskaya-crownberg.jpg",
+        description: "Потужна електрична м'ясорубка Crownberg CB-4213 на 3000 Вт з насадкою для томатів, функцією реверсу та комплектом змінних решіток і насадок.",
+        specs: [
+          "Потужність: 3000 Вт, функція реверсу",
+          "Комплектація: решітки для фаршу, насадка для томатів, ковбасок і кеббе",
+          "Відправка по Україні"
+        ],
+        variantsLabel: "Ракурс / комплект",
+        variants: ["М'ясорубка, коробка та повний комплект", "М'ясорубка з насадкою для томатів"],
+        variantImages: {
+          "М'ясорубка, коробка та повний комплект": "./4875987709_myasorubka-elektricheskaya-crownberg.jpg",
+          "М'ясорубка з насадкою для томатів": "./4875987710_myasorubka-elektricheskaya-crownberg.jpg"
+        },
+        reviews: []
+      },
+      {
+        id: 211,
+        title: "Крапельна кавоварка на 1000 мл кави та 2800 Вт BITEK BT-100",
+        category: "home",
+        categoryLabel: "Товари для дому",
+        isHit: false,
+        price: 790,
+        oldPrice: 990,
+        badge: "BITEK BT-100",
+        rating: 5.0,
+        reviewsCount: 1,
+        image: "./7248888643_kapelnaya-kofevarka-na.jpg",
+        description: "Крапельна кавоварка BITEK BT-100 об'ємом 1000 мл та потужністю 2800 Вт з багаторазовим фільтром і системою антикрапля.",
+        specs: ["Потужність: 2800 Вт, об'єм: 1000 мл", "Фільтр: постійний багаторазовий + система Anti-drip"],
+        variantsLabel: "Ракурс / деталі",
+        variants: ["Кавоварка BITEK BT-100", "Схема вузлів і керування", "Фільтр та засипання кави", "Коробка та характеристики"],
+        variantImages: {
+          "Кавоварка BITEK BT-100": "./7248888643_kapelnaya-kofevarka-na.jpg",
+          "Схема вузлів і керування": "./7248888645_kapelnaya-kofevarka-na.jpg",
+          "Фільтр та засипання кави": "./7248888644_kapelnaya-kofevarka-na.jpg",
+          "Коробка та характеристики": "./7248888646_kapelnaya-kofevarka-na.jpg"
+        },
+        reviews: []
+      },
+      {
+        id: 213,
+        title: "Набір кухонних ножів на підставці, 7 предметів, Коричневий",
+        category: "home",
+        categoryLabel: "Товари для дому",
+        isHit: false,
+        price: 616,
+        oldPrice: 790,
+        badge: "7 ПРЕДМЕТІВ",
+        rating: 5.0,
+        reviewsCount: 1,
+        image: "./6541036746_nabor-kuhonnyh-nozhej.jpg",
+        description: "Кухонний набір з 7 предметів у коричневому дизайні на зручній підставці для щоденного приготування страв.",
+        specs: ["Комплектація: 7 предметів (ножі, кухонні ножиці та підставка)", "В наявності"],
+        variantsLabel: "Ракурс / деталі",
+        variants: ["Набір на підставці та приклади нарізки", "Усі ножі та ножиці розкладені", "Кухонні ножиці зблизька"],
+        variantImages: {
+          "Набір на підставці та приклади нарізки": "./6541036746_nabor-kuhonnyh-nozhej.jpg",
+          "Усі ножі та ножиці розкладені": "./6541036745_nabor-kuhonnyh-nozhej.jpg",
+          "Кухонні ножиці зблизька": "./6541036744_nabor-kuhonnyh-nozhej.jpg"
+        },
+        reviews: []
+      },
+      {
+        id: 216,
+        title: "Настільна двоярусна полиця-органайзер Techno Kitchen Seasoning 52×24×39 см",
+        category: "home",
+        categoryLabel: "Товари для дому",
+        isHit: false,
+        price: 290,
+        oldPrice: 370,
+        badge: "2 ЯРУСИ • В НАЯВНОСТІ",
+        rating: 5.0,
+        reviewsCount: 1,
+        image: "./7875407123_nastolnaya-dvuhyarusnaya-polka-organajzer.webp",
+        description: "Двоярусна настільна полиця-органайзер Techno Kitchen Seasoning 52×24×39 см для спецій, олії та кухонного приладдя.",
+        specs: ["Розміри: 52 × 24 × 39 см, 2 яруси", "В наявності"],
+        variantsLabel: "Ракурс / приклад",
+        variants: ["Порожня полиця-органайзер", "Габарити (52×24×39 см)", "Приклад наповнення (спеції та олія)", "Варіант розміщення з вінчиком"],
+        variantImages: {
+          "Порожня полиця-органайзер": "./7875407123_nastolnaya-dvuhyarusnaya-polka-organajzer.webp",
+          "Габарити (52×24×39 см)": "./7875407126_nastolnaya-dvuhyarusnaya-polka-organajzer.webp",
+          "Приклад наповнення (спеції та олія)": "./7875407129_nastolnaya-dvuhyarusnaya-polka-organajzer.webp",
+          "Варіант розміщення з вінчиком": "./7875407125_nastolnaya-dvuhyarusnaya-polka-organajzer.webp"
+        },
+        reviews: []
+      },
+      {
+        id: 238,
+        title: "Черевики жіночі зимові на хутрі, колір сірий, 248RWA140-3R",
+        category: "clothing",
+        categoryLabel: "Одяг та стиль",
+        isHit: false,
+        price: 999,
+        oldPrice: 1180,
+        badge: "ЗИМА • УТЕПЛЕНІ ХУТРОМ",
+        rating: 5.0,
+        reviewsCount: 1,
+        image: "./248RWA140-3R-ager (1).jpeg",
+        description: "Жіночі зимові черевики-снікерси сірого кольору з утепленням на хутрі, шнурівкою та бічною блискавкою.",
+        specs: ["Сезон: зима (утеплення штучним хутром)", "Розміри: 36, 37, 38, 39, 40, 41", "Відправка по Україні"],
+        variantsLabel: "Ракурс / деталі",
+        variants: ["Колаж ракурсів (профіль, образ, ззаду)", "Вигляд у повний зріст / на нозі"],
+        variantImages: {
+          "Колаж ракурсів (профіль, образ, ззаду)": "./248RWA140-3R-ager (1).jpeg",
+          "Вигляд у повний зріст / на нозі": "./248RWA140-3R-ager (1).jpeg"
+        },
+        reviews: []
+      },
+      {
+        id: 237,
+        title: "Черевики жіночі зимові на хутрі, колір чорний, 248RTM550",
+        category: "clothing",
+        categoryLabel: "Одяг та стиль",
+        isHit: false,
+        price: 1199,
+        oldPrice: 1450,
+        badge: "ЗИМА • УТЕПЛЕНІ ХУТРОМ",
+        rating: 5.0,
+        reviewsCount: 1,
+        image: "./image-248rtm550-chernyj-1.jpeg",
+        description: "Жіночі зимові черевики-берці чорного кольору на тракторній підошві з утепленням із густого штучного хутра.",
+        specs: ["Сезон: зима (утеплення густим штучним хутром)", "Розміри: 36, 37, 38, 39, 40, 41", "Відправка по Україні"],
+        variantsLabel: "Ракурс / деталі",
+        variants: ["Вигляд збоку (профіль)", "На нозі (образ)", "Вигляд спереду", "Вигляд ззаду", "Внутрішнє хутро та блискавка", "Рельєфний протектор підошви"],
+        variantImages: {
+          "Вигляд збоку (профіль)": "./image-248rtm550-chernyj-1.jpeg",
+          "На нозі (образ)": "./image-248rtm550-chernyj-2.jpeg",
+          "Вигляд спереду": "./image-248rtm550-chernyj-4.jpeg",
+          "Вигляд ззаду": "./image-248rtm550-chernyj-3.jpeg",
+          "Внутрішнє хутро та блискавка": "./image-248rtm550-chernyj-6.jpeg",
+          "Рельєфний протектор підошви": "./image-248rtm550-chernyj-5.jpeg"
+        },
+        reviews: []
+      },
+      {
+        id: 234,
+        title: "Костюм жіночий повсякденний меланжевий 257R123 (кофта з коміром-хомутом та джогери)",
+        category: "clothing",
+        categoryLabel: "Одяг та стиль",
+        isHit: false,
+        price: 750,
+        oldPrice: 890,
+        badge: "257R123 • 3 КОЛЬОРИ",
+        rating: 5.0,
+        reviewsCount: 1,
+        image: "./image-257r123-seryj-2.jpeg",
+        description: "Жіночий повсякденний костюм 257R123 з меланжевого трикотажу: світшот з коміром-хомутом та штани-джогери.",
+        specs: ["Кольори: сірий, персиковий, рожевий", "Розміри: S, M, L, XL", "Відправка по Україні"],
+        variantsLabel: "Колір / ракурс",
+        variants: ["Сірий (спереду)", "Сірий (ззаду)", "Сірий (комір зблизька)", "Персиковий (комір та фактура)", "Персиковий (пояс і нашивка)", "Рожевий (у повний зріст)", "Рожевий (спереду)"],
+        variantImages: {
+          "Сірий (спереду)": "./image-257r123-seryj-2.jpeg",
+          "Сірий (ззаду)": "./image-257r123-seryj-4.jpeg",
+          "Сірий (комір зблизька)": "./image-257r123-seryj-5.jpeg",
+          "Персиковий (комір та фактура)": "./image-257r123-persikovyj-5.jpeg",
+          "Персиковий (пояс і нашивка)": "./image-257r123-persikovyj-6.jpeg",
+          "Рожевий (у повний зріст)": "./image-257r123-rozovyj-1.jpeg",
+          "Рожевий (спереду)": "./image-257r123-rozovyj-2.jpeg"
+        },
+        reviews: []
+      },
+      {
+        id: 223,
+        title: "Кофта жіноча Тедді на блискавці, колір молочно-сірий (257R52-1)",
+        category: "clothing",
+        categoryLabel: "Одяг",
+        isHit: true,
+        price: 699,
+        oldPrice: 820,
+        badge: "ТЕДДІ • ХІТ",
+        rating: 5.0,
+        reviewsCount: 1,
+        image: "./image-257r52-1-molochno-seryj-1.jpeg",
+        description: "Жіноча картата кофта Тедді на блискавці з капюшоном у молочно-сірому кольорі.",
+        specs: ["Розміри: S-M, L-XL", "Відправка: завтра"],
+        variantsLabel: "Розмір",
+        variants: ["S-M", "L-XL"],
+        variantImages: {
+          "S-M": "./image-257r52-1-molochno-seryj-1.jpeg",
+          "L-XL": "./image-257r52-1-molochno-seryj-2.jpeg"
+        },
+        reviews: []
+      },
+      {
+        id: 222,
+        title: "Черевики жіночі зимові на хутрі, колір бежевий (248RWA140-5R)",
+        category: "clothing",
+        categoryLabel: "Одяг",
+        isHit: true,
+        price: 1090,
+        oldPrice: 1290,
+        badge: "ЗИМА • ХІТ",
+        rating: 5.0,
+        reviewsCount: 1,
+        image: "./248RWA140-5R-ager.jpeg",
+        description: "Жіночі зимові черевики на хутрі в бежевому кольорі зі шнурівкою та бічною блискавкою.",
+        specs: ["Розміри: 36, 37, 38, 39, 40, 41", "Відправка: завтра"],
+        variantsLabel: "Розмір",
+        variants: ["36", "37", "38", "39", "40", "41"],
+        reviews: []
+      },
+      {
+        id: 221,
+        title: "Худі жіночий однотонний з капюшоном (257R14)",
+        category: "clothing",
+        categoryLabel: "Одяг",
+        isHit: true,
+        price: 529,
+        oldPrice: 640,
+        badge: "ХІТ СЕЗОНУ",
+        rating: 5.0,
+        reviewsCount: 1,
+        image: "./257R14-ager.jpeg",
+        description: "Жіноче однотонне худі з капюшоном з м'якої фактурної тканини у кольорах хакі та бузковий.",
+        specs: ["Розміри: S, L, XL", "Відправка: завтра"],
+        variantsLabel: "Колір",
+        variants: ["Хакі", "Бузковий"],
+        variantImages: {
+          "Хакі": "./257R14-ager.jpeg",
+          "Бузковий": "./257R14-ager (1).jpeg"
+        },
+        reviews: []
+      },
+      {
+        id: 220,
+        title: "Спортивний костюм жіночий на флісі (257R85)",
+        category: "clothing",
+        categoryLabel: "Одяг",
+        isHit: true,
+        price: 849,
+        oldPrice: 990,
+        badge: "ТОП КОЛЬОРИ",
+        rating: 5.0,
+        reviewsCount: 1,
+        image: "./257R85-ager.jpeg",
+        description: "Жіночий утеплений спортивний костюм на флісі з худі та джогерами.",
+        specs: ["Розміри: S, M, L, XL", "Відправка: завтра"],
+        variantsLabel: "Колір",
+        variants: ["Світло-коричневий", "Темно-бежевий", "Пудровий"],
+        variantImages: {
+          "Світло-коричневий": "./257R85-ager.jpeg",
+          "Темно-бежевий": "./257R85-ager (1).jpeg",
+          "Пудровий": "./257R85-ager (2).jpeg"
+        },
+        reviews: []
+      },
+      {
+        id: 201,
+        title: "Сукня повсякденна утеплена (сіра / бежева)",
+        category: "clothing",
+        categoryLabel: "Одяг",
+        isHit: true,
+        price: 620,
+        oldPrice: 790,
+        badge: "НОВИНКА",
+        rating: 5.0,
+        reviewsCount: 1,
+        image: "./image-257r115-seryj-1.jpeg",
+        description: "Сукня повсякденна утеплена (модель 257R115) у сірому та бежевому кольорах.",
+        specs: ["Сезон: осінь / зима", "Оплата при отриманні"],
+        variantsLabel: "Колір і розмір",
+        variants: ["Сірий (XS-S)", "Сірий (S-M)", "Бежевий (XS-S)"],
+        variantImages: {
+          "Сірий (XS-S)": "./image-257r115-seryj-1.jpeg",
+          "Сірий (S-M)": "./image-257r115-seryj-1.jpeg",
+          "Бежевий (XS-S)": "./image-257r115-bezhevyj-1.jpeg"
+        },
+        reviews: []
+      },
+      {
+        id: 202,
+        title: "Спортивний костюм жіночий на флісі (257R86)",
+        category: "clothing",
+        categoryLabel: "Одяг",
+        isHit: true,
+        price: 890,
+        oldPrice: 1090,
+        badge: "НОВИНКА",
+        rating: 5.0,
+        reviewsCount: 1,
+        image: "./image-257r86-grifelnyj-1.jpeg",
+        description: "Теплий спортивний костюм жіночий на флісі на блискавці з капюшоном.",
+        specs: ["Матеріал: фліс", "Відправка в день замовлення"],
+        variantsLabel: "Колір і розмір",
+        variants: ["Грифельний (S)", "Бежевий (L)", "Бежевий (XL)"],
+        variantImages: {
+          "Грифельний (S)": "./image-257r86-grifelnyj-1.jpeg",
+          "Бежевий (L)": "./image-257r86-bezhevyj-1.jpeg",
+          "Бежевий (XL)": "./image-257r86-bezhevyj-1.jpeg"
+        },
+        reviews: []
+      },
+      {
+        id: 203,
+        title: "Кросівки чоловічі зимові на хутрі, чорно-білі (248RHB930)",
+        category: "clothing",
+        categoryLabel: "Одяг",
+        isHit: true,
+        price: 1190,
+        oldPrice: 1390,
+        badge: "НОВИНКА",
+        rating: 5.0,
+        reviewsCount: 1,
+        image: "./image-248rhb930-cherno-belyj-1.jpeg",
+        description: "Кросівки чоловічі зимові на хутрі у чорно-білому кольорі.",
+        specs: ["Сезон: зима (на хутрі)", "Відправка в день замовлення"],
+        variantsLabel: "Розмір",
+        variants: ["41", "42", "43", "44", "45"],
+        reviews: []
+      },
+      {
+        id: 204,
+        title: "Кросівки чоловічі зимові на хутрі, коричневі (248RLP20-3R)",
+        category: "clothing",
+        categoryLabel: "Одяг",
+        isHit: true,
+        price: 990,
+        oldPrice: 1190,
+        badge: "НОВИНКА",
+        rating: 5.0,
+        reviewsCount: 1,
+        image: "./image-248rlp20-3r-korichnevyj-1.jpeg",
+        description: "Кросівки чоловічі зимові на хутрі у коричневому кольорі.",
+        specs: ["Сезон: зима (на хутрі)", "Відправка в день замовлення"],
+        variantsLabel: "Розмір",
+        variants: ["41", "42", "43", "44", "45"],
+        reviews: []
+      },
+      {
+        id: 205,
+        title: "Куртка жіноча демісезонна з капюшоном (129RDX-029)",
+        category: "clothing",
+        categoryLabel: "Одяг",
+        isHit: true,
+        price: 1790,
+        oldPrice: 2090,
+        badge: "НОВИНКА",
+        rating: 5.0,
+        reviewsCount: 1,
+        image: "./image-129rdx-029-shokoladnyj-1.jpeg",
+        description: "Куртка жіноча демісезонна з капюшоном у шоколадному та чорному кольорах.",
+        specs: ["Сезон: демісезон", "Відправка в день замовлення"],
+        variantsLabel: "Колір і розмір",
+        variants: ["Шоколадний (M)", "Шоколадний (L)", "Шоколадний (XL)", "Чорний (M)", "Чорний (L)", "Чорний (XL)"],
+        variantImages: {
+          "Шоколадний (M)": "./image-129rdx-029-shokoladnyj-1.jpeg",
+          "Шоколадний (L)": "./image-129rdx-029-shokoladnyj-1.jpeg",
+          "Шоколадний (XL)": "./image-129rdx-029-shokoladnyj-1.jpeg",
+          "Чорний (M)": "./image-129rdx-029-chernyj-1.jpeg",
+          "Чорний (L)": "./image-129rdx-029-chernyj-1.jpeg",
+          "Чорний (XL)": "./image-129rdx-029-chernyj-1.jpeg"
+        },
+        reviews: []
+      },
+      {
+        id: 206,
+        title: "Спортивний костюм жіночий на флісі (257R88)",
+        category: "clothing",
+        categoryLabel: "Одяг",
+        isHit: true,
+        price: 950,
+        oldPrice: 1150,
+        badge: "НОВИНКА",
+        rating: 5.0,
+        reviewsCount: 1,
+        image: "./image-257r88-mokko-1.jpeg",
+        description: "Спортивний костюм жіночий на флісі (худі з капюшоном та штани) у кольорах мокко, чорний та пудровий.",
+        specs: ["Матеріал: фліс", "Відправка в день замовлення"],
+        variantsLabel: "Колір і розмір",
+        variants: [
+          "Мокко (S)", "Мокко (M)", "Мокко (L)", "Мокко (XL)",
+          "Чорний (S)", "Чорний (M)", "Чорний (L)", "Чорний (XL)",
+          "Пудровий (S)", "Пудровий (M)", "Пудровий (L)", "Пудровий (XL)"
+        ],
+        variantImages: {
+          "Мокко (S)": "./image-257r88-mokko-1.jpeg",
+          "Мокко (M)": "./image-257r88-mokko-1.jpeg",
+          "Мокко (L)": "./image-257r88-mokko-1.jpeg",
+          "Мокко (XL)": "./image-257r88-mokko-1.jpeg",
+          "Чорний (S)": "./image-257r88-chernyj-3.jpeg",
+          "Чорний (M)": "./image-257r88-chernyj-3.jpeg",
+          "Чорний (L)": "./image-257r88-chernyj-3.jpeg",
+          "Чорний (XL)": "./image-257r88-chernyj-3.jpeg",
+          "Пудровий (S)": "./image-257r88-pudrovyj-3.jpeg",
+          "Пудровий (M)": "./image-257r88-pudrovyj-3.jpeg",
+          "Пудровий (L)": "./image-257r88-pudrovyj-3.jpeg",
+          "Пудровий (XL)": "./image-257r88-pudrovyj-3.jpeg"
+        },
+        reviews: []
+      },
+      {
+        id: 217,
+        title: "Куртка чоловіча однотонна екошкіра, колір чорний (243R1806)",
+        category: "clothing",
+        categoryLabel: "Одяг",
+        isHit: true,
+        price: 749,
+        oldPrice: 890,
+        badge: "НОВИНКА",
+        rating: 5.0,
+        reviewsCount: 1,
+        image: "./image-243r1806-chernyj-1.jpeg",
+        description: "Чоловіча стьобана куртка з екошкіри в чорному кольорі (модель 243R1806).",
+        specs: ["Розміри: S–4XL", "Відправка: завтра"],
+        variantsLabel: "Розмір",
+        variants: ["S", "M", "L", "XL", "XXL", "XXXL", "4XL"],
+        variantImages: {
+          "S": "./image-243r1806-chernyj-1.jpeg",
+          "M": "./image-243r1806-chernyj-2.jpeg",
+          "L": "./image-243r1806-chernyj-3.jpeg",
+          "XL": "./image-243r1806-chernyj-4.jpeg",
+          "XXL": "./image-243r1806-chernyj-1.jpeg",
+          "XXXL": "./image-243r1806-chernyj-2.jpeg",
+          "4XL": "./image-243r1806-chernyj-3.jpeg"
+        },
+        reviews: []
+      },
+      {
+        id: 218,
+        title: "Куртка чоловіча демісезонна, колір чорний (214R823-5)",
+        category: "clothing",
+        categoryLabel: "Одяг",
+        isHit: true,
+        price: 949,
+        oldPrice: 1120,
+        badge: "ХІТ",
+        rating: 5.0,
+        reviewsCount: 1,
+        image: "./image-214r823-5-chernyj-1.jpeg",
+        description: "Чоловіча демісезонна стьобана куртка в чорному кольорі з коміром-стійкою.",
+        specs: ["Розміри: M–XXXL", "Відправка: завтра"],
+        variantsLabel: "Розмір",
+        variants: ["M", "L", "XL", "XXL", "XXXL"],
+        variantImages: {
+          "M": "./image-214r823-5-chernyj-1.jpeg",
+          "L": "./image-214r823-5-chernyj-2.jpeg",
+          "XL": "./image-214r823-5-chernyj-3.jpeg",
+          "XXL": "./image-214r823-5-chernyj-4.jpeg",
+          "XXXL": "./image-214r823-5-chernyj-5.jpeg"
+        },
+        reviews: []
+      },
+      {
+        id: 219,
+        title: "Куртка чоловіча зимова подовжена, колір чорний (241R2022-21)",
+        category: "clothing",
+        categoryLabel: "Одяг",
+        isHit: true,
+        price: 1190,
+        oldPrice: 1450,
+        badge: "ЗИМА • ХІТ",
+        rating: 5.0,
+        reviewsCount: 1,
+        image: "./image-241r2022-21-chernyj-1.jpeg",
+        description: "Чоловіча зимова подовжена куртка в чорному кольорі з капюшоном.",
+        specs: ["Розміри: S, M, L, XL", "Відправка: завтра"],
+        variantsLabel: "Розмір",
+        variants: ["S", "M", "L", "XL"],
+        variantImages: {
+          "S": "./image-241r2022-21-chernyj-1.jpeg",
+          "M": "./image-241r2022-21-chernyj-2.jpeg",
+          "L": "./image-241r2022-21-chernyj-3.jpeg",
+          "XL": "./image-241r2022-21-chernyj-4.jpeg"
+        },
+        reviews: []
+      }
+    ];
 
     let customProducts = safeJsonParse('dailybox_custom_products', []);
     if (!Array.isArray(customProducts)) customProducts = [];
@@ -1147,29 +1639,8 @@
 
     const CATALOG_PAGE_SIZE = 8;
     let isCatalogExpandedView = false;
-    let categoryCurrentPage = {
-      electronics: 1,
-      clothing: 1,
-      home: 1
-    };
+    let categoryCurrentPage = { electronics: 1, clothing: 1, home: 1 };
 
-    document.addEventListener('DOMContentLoaded', () => {
-      renderProducts();
-      updateCartUI();
-      updateWishlistBadge();
-      startCountdownTimer();
-      restoreCustomerProfile();
-      loadProductsFromFirestore();
-
-      const hash = window.location.hash.replace('#', '').trim();
-      if (hash && hash !== 'catalog') {
-        navigateToPage(hash);
-      }
-
-      if (typeof lucide !== 'undefined') lucide.createIcons();
-    });
-  </script>
-  <script>
     function saveState() {
       try {
         localStorage.setItem('dailybox_cart', JSON.stringify(cart));
@@ -1181,1389 +1652,47 @@
       }
     }
 
-    function startCountdownTimer() {
-      let totalSeconds = 5 * 3600 + 42 * 60 + 19;
-      setInterval(() => {
-        if (totalSeconds <= 0) totalSeconds = 6 * 3600;
-        totalSeconds--;
-        const h = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
-        const m = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
-        const s = String(totalSeconds % 60).padStart(2, '0');
-
-        const elH = document.getElementById('timerHours');
-        const elM = document.getElementById('timerMinutes');
-        const elS = document.getElementById('timerSeconds');
-        if (elH) elH.textContent = h;
-        if (elM) elM.textContent = m;
-        if (elS) elS.textContent = s;
-      }, 1000);
-    }
-
-    function handleSearchDebounced(query) {
-      clearTimeout(searchDebounceTimer);
-      searchDebounceTimer = setTimeout(() => {
-        handleSearch(query);
-      }, 150);
-    }
-
-    function filterCategory(category, options = {}) {
-      const { expandCatalog = true } = options;
-      currentCategory = category;
-
-      if (expandCatalog) {
-        isCatalogExpandedView = true;
-      }
-      resetCatalogPagination();
-
-      const subtitles = {
-        all: 'Показано всі актуальні пропозиції магазину',
-        hits: 'Найпопулярніші товари тижня за вибором наших покупців',
-        electronics: 'Категорія: Смарт-електроніка, аудіо та зарядні пристрої',
-        clothing: 'Категорія: Сучасний одяг, взуття та міські аксесуари',
-        home: 'Категорія: Корисні девайси для дому, кухні та затишку'
-      };
-      const subEl = document.getElementById('catalogSubtitle');
-      if (subEl) subEl.textContent = subtitles[category] || subtitles.all;
-
+    document.addEventListener('DOMContentLoaded', () => {
       renderProducts();
-    }
-
-    function handleSearch(query) {
-      currentSearch = String(query || '').trim().toLowerCase();
-      if (currentSearch) {
-        isCatalogExpandedView = true;
-      }
-      resetCatalogPagination();
-      renderProducts();
-    }
-
-    function handleSort(sortValue) {
-      currentSort = sortValue;
-      resetCatalogPagination();
-      renderProducts();
-    }
-
-    function resetAllFilters() {
-      currentCategory = 'all';
-      currentSearch = '';
-      currentSort = 'popular';
-      resetCatalogPagination();
-
-      const desktopInput = document.getElementById('searchInputDesktop');
-      const mobileInput = document.getElementById('searchInputMobile');
-      const clearBtn = document.getElementById('clearSearchDesktop');
-      const sortSelect = document.getElementById('sortSelect');
-
-      if (desktopInput) desktopInput.value = '';
-      if (mobileInput) mobileInput.value = '';
-      if (clearBtn) clearBtn.classList.add('hidden');
-      if (sortSelect) sortSelect.value = 'popular';
-
-      filterCategory('all', { expandCatalog: true });
-    }
-
-    function getDiscountPercent(p) {
-      if (!p.oldPrice || p.oldPrice <= p.price) return 0;
-      return Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100);
-    }
-
-    function resetCatalogPagination() {
-      categoryCurrentPage = {
-        electronics: 1,
-        clothing: 1,
-        home: 1
-      };
-    }
-
-    function goToCategoryPage(catKey, pageNum, totalPages, shouldScroll = false) {
-      const safePage = Math.min(Math.max(1, Number(pageNum) || 1), Math.max(1, Number(totalPages) || 1));
-      categoryCurrentPage[catKey] = safePage;
-      renderProducts();
-
-      if (shouldScroll) {
-        const secEl = document.getElementById(`cat-section-${catKey}`);
-        if (secEl) secEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }
-
-    function buildPaginationControls(catKey, currentPage, totalPages) {
-      if (totalPages <= 1) return '';
-
-      const pages = [];
-      for (let p = 1; p <= totalPages; p++) {
-        const isActive = p === currentPage;
-        pages.push(`
-          <button
-            type="button"
-            onclick="goToCategoryPage('${catKey}', ${p}, ${totalPages}, true)"
-            class="min-w-[36px] h-9 px-3 rounded-xl text-xs font-extrabold border transition-all cursor-pointer ${
-              isActive
-                ? 'bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg border-transparent shadow-neon-mix'
-                : 'bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border-white/10'
-            }"
-          >
-            ${p}
-          </button>
-        `);
-      }
-
-      return `
-        <div class="flex flex-wrap items-center justify-center gap-2 pt-3">
-          <button
-            type="button"
-            ${currentPage <= 1 ? 'disabled' : ''}
-            onclick="goToCategoryPage('${catKey}', ${currentPage - 1}, ${totalPages}, true)"
-            class="h-9 px-3.5 rounded-xl text-xs font-bold border border-white/10 bg-white/5 text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer"
-          >
-            ← Назад
-          </button>
-          <div class="flex flex-wrap items-center gap-1.5">
-            ${pages.join('')}
-          </div>
-          <button
-            type="button"
-            ${currentPage >= totalPages ? 'disabled' : ''}
-            onclick="goToCategoryPage('${catKey}', ${currentPage + 1}, ${totalPages}, true)"
-            class="h-9 px-3.5 rounded-xl text-xs font-bold border border-white/10 bg-white/5 text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer"
-          >
-            Далі →
-          </button>
-        </div>
-      `;
-    }
-
-    function renderProducts() {
-      const catalogSections = document.getElementById('catalogSections');
-      const emptyState = document.getElementById('emptyState');
-      const countBadge = document.getElementById('productCountBadge');
-
-      if (typeof window.handleImgError !== 'function') {
-        window.handleImgError = function(img) {
-          const retries = Number(img.dataset.retries || 0);
-          if (retries < 2) {
-            img.dataset.retries = String(retries + 1);
-            const rawSrc = img.dataset.rawSrc || img.src;
-            const sep = rawSrc.includes('?') ? '&' : '?';
-            setTimeout(() => {
-              img.src = `${rawSrc}${sep}_r=${retries + 1}_${Date.now()}`;
-            }, 350 * (retries + 1));
-            return;
-          }
-          img.onerror = null;
-          if (img.parentElement) img.parentElement.classList.remove('animate-pulse');
-          img.classList.remove('opacity-0');
-          img.src = 'https://placehold.co/600x450/111520/00f0ff?text=DailyBox';
-        };
-      }
-
-      const isAllCategoriesWithoutQuery = (!currentCategory || currentCategory === 'all') && !currentSearch;
-      if (isAllCategoriesWithoutQuery && !isCatalogExpandedView) {
-        if (countBadge) countBadge.textContent = `${products.length} товарів`;
-        if (catalogSections) catalogSections.classList.add('hidden');
-        if (emptyState) emptyState.classList.add('hidden');
-        return;
-      }
-
-      const filtered = products.filter(p => {
-        const matchCat = !currentCategory ||
-          currentCategory === 'all' ||
-          (currentCategory === 'hits' && p.isHit) ||
-          p.category === currentCategory;
-        if (!matchCat) return false;
-        if (!currentSearch) return true;
-
-        const q = currentSearch;
-        return String(p.title || '').toLowerCase().includes(q) ||
-          String(p.description || '').toLowerCase().includes(q) ||
-          String(p.categoryLabel || '').toLowerCase().includes(q);
-      });
-
-      if (currentSort === 'price-asc') {
-        filtered.sort((a, b) => Number(a.price) - Number(b.price));
-      } else if (currentSort === 'price-desc') {
-        filtered.sort((a, b) => Number(b.price) - Number(a.price));
-      } else if (currentSort === 'discount') {
-        filtered.sort((a, b) => getDiscountPercent(b) - getDiscountPercent(a));
-      }
-
-      if (countBadge) countBadge.textContent = `${filtered.length} товарів`;
-
-      if (filtered.length === 0) {
-        if (catalogSections) catalogSections.classList.add('hidden');
-        if (emptyState) {
-          emptyState.classList.remove('hidden');
-          if (typeof lucide !== 'undefined') lucide.createIcons({ root: emptyState });
-        }
-        return;
-      }
-
-      if (emptyState) emptyState.classList.add('hidden');
-      if (catalogSections) catalogSections.classList.remove('hidden');
-
-      const grouped = {
-        electronics: [],
-        clothing: [],
-        home: []
-      };
-
-      for (let i = 0; i < filtered.length; i++) {
-        const p = filtered[i];
-        const catKey = String(p.category || '').toLowerCase();
-        if (grouped[catKey]) {
-          grouped[catKey].push(p);
-        }
-      }
-
-      const sectionOrder = ['electronics', 'clothing', 'home'];
-      let activeCatKey = null;
-
-      if (['electronics', 'clothing', 'home'].includes(String(currentCategory || '').toLowerCase())) {
-        const chosen = String(currentCategory).toLowerCase();
-        if ((grouped[chosen] || []).length > 0) {
-          activeCatKey = chosen;
-        }
-      }
-
-      if (!activeCatKey) {
-        activeCatKey = sectionOrder.find(key => (grouped[key] || []).length > 0) || null;
-      }
-
-      const favSet = new Set(wishlist.map(w => String(w)));
-
-      const buildCard = (product) => {
-        const disc = getDiscountPercent(product);
-        const isFav = favSet.has(String(product.id));
-        const safeIdArg = JSON.stringify(String(product.firestoreId || product.id));
-        const safeImg = escapeHtml(sanitizeUrl(product.image));
-        const safeTitle = escapeHtml(product.title);
-        const safeBadge = escapeHtml(product.badge || 'ХІТ');
-        const safeCatLabel = escapeHtml(product.categoryLabel || '');
-        const safeDesc = escapeHtml(product.description || '');
-
-        return `
-          <article class="group relative flex flex-col bg-darkCard border border-darkBorder hover:border-neonCyan/50 rounded-3xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-neon-mix">
-            <div class="relative aspect-[4/3] overflow-hidden bg-slate-900 animate-pulse cursor-pointer" onclick='openQuickView(${safeIdArg})'>
-              <img
-                src="${safeImg}"
-                data-raw-src="${safeImg}"
-                alt="${safeTitle}"
-                decoding="async"
-                fetchpriority="auto"
-                onload="this.parentElement.classList.remove('animate-pulse'); this.classList.remove('opacity-0');"
-                onerror="window.handleImgError(this)"
-                class="w-full h-full object-cover opacity-0 transition-opacity duration-300 group-hover:scale-105"
-              >
-              <div class="absolute inset-0 bg-gradient-to-t from-darkCard via-transparent to-transparent opacity-65"></div>
-
-              <div class="absolute top-3 left-3 flex flex-wrap gap-1.5 pr-10">
-                <span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-darkBg/85 backdrop-blur-md text-neonCyan border border-neonCyan/30">
-                  ${safeBadge}
-                </span>
-                ${disc > 0 ? `
-                  <span class="px-2 py-1 rounded-lg text-[10px] font-extrabold bg-neonMagenta text-white shadow-neon-magenta">
-                    -${disc}%
-                  </span>
-                ` : ''}
-              </div>
-
-              <button
-                type="button"
-                onclick='event.stopPropagation(); toggleWishlist(${safeIdArg})'
-                class="absolute top-3 right-3 w-9 h-9 rounded-xl bg-darkBg/80 backdrop-blur-md border border-white/10 flex items-center justify-center transition-all hover:scale-110 ${isFav ? 'text-neonMagenta border-neonMagenta/50' : 'text-slate-300 hover:text-white'}"
-                title="${isFav ? 'Прибрати з обраного' : 'Додати в обране'}"
-              >
-                <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-neonMagenta' : ''}"></i>
-              </button>
-            </div>
-
-            <div class="flex-1 flex flex-col justify-between p-4 sm:p-5 space-y-4">
-              <div class="space-y-1.5">
-                <div class="flex items-center justify-between text-[11px] text-slate-400">
-                  <span>${safeCatLabel}</span>
-                  ${product.oldPrice ? `<span class="line-through text-slate-500">${Number(product.oldPrice)} ₴</span>` : ''}
-                </div>
-                <h4 onclick='openQuickView(${safeIdArg})' class="font-bold text-white text-sm sm:text-base leading-snug line-clamp-2 cursor-pointer group-hover:text-neonCyan transition-colors">
-                  ${safeTitle}
-                </h4>
-                <p class="text-xs text-slate-400 line-clamp-2">
-                  ${safeDesc}
-                </p>
-              </div>
-
-              <div class="pt-3 border-t border-white/5 flex items-center justify-between gap-2">
-                <div>
-                  <span class="text-lg sm:text-xl font-black text-white">${Number(product.price)} ₴</span>
-                </div>
-                <button
-                  type="button"
-                  onclick='addToCart(${safeIdArg})'
-                  class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg font-extrabold text-xs hover:opacity-95 transition-all shadow-neon-mix flex items-center gap-1.5 shrink-0 cursor-pointer"
-                >
-                  <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i>
-                  <span>У кошик</span>
-                </button>
-              </div>
-            </div>
-          </article>
-        `;
-      };
-
-      const sections = [
-        { key: 'electronics', sectionId: 'cat-section-electronics', gridId: 'grid-electronics', countId: 'count-electronics' },
-        { key: 'clothing', sectionId: 'cat-section-clothing', gridId: 'grid-clothing', countId: 'count-clothing' },
-        { key: 'home', sectionId: 'cat-section-home', gridId: 'grid-home', countId: 'count-home' }
-      ];
-
-      sections.forEach(sec => {
-        const items = grouped[sec.key] || [];
-        const sectionEl = document.getElementById(sec.sectionId);
-        const gridEl = document.getElementById(sec.gridId);
-        const countEl = document.getElementById(sec.countId);
-
-        if (countEl) countEl.textContent = `${items.length}`;
-        if (!sectionEl || !gridEl) return;
-
-        let pagerEl = document.getElementById(`pager-${sec.key}`);
-        if (!pagerEl) {
-          pagerEl = document.createElement('div');
-          pagerEl.id = `pager-${sec.key}`;
-          sectionEl.appendChild(pagerEl);
-        }
-
-        if (sec.key !== activeCatKey || items.length === 0) {
-          sectionEl.classList.add('hidden');
-          if (gridEl.innerHTML !== '') gridEl.innerHTML = '';
-          pagerEl.innerHTML = '';
-          return;
-        }
-
-        sectionEl.classList.remove('hidden');
-
-        const totalPages = Math.max(1, Math.ceil(items.length / CATALOG_PAGE_SIZE));
-        const currentPage = Math.min(Math.max(1, categoryCurrentPage[sec.key] || 1), totalPages);
-        categoryCurrentPage[sec.key] = currentPage;
-
-        const startIdx = (currentPage - 1) * CATALOG_PAGE_SIZE;
-        const pageItems = items.slice(startIdx, startIdx + CATALOG_PAGE_SIZE);
-
-        gridEl.innerHTML = pageItems.map(buildCard).join('');
-        pagerEl.innerHTML = buildPaginationControls(sec.key, currentPage, totalPages);
-      });
-
-      if (typeof lucide !== 'undefined' && catalogSections) {
-        lucide.createIcons({ root: catalogSections });
-      }
-    }
-
-    function getProductGalleryItems(product) {
-      const items = [];
-      const seenSrc = new Set();
-
-      const addItem = (src, label) => {
-        const safeSrc = sanitizeUrl(src, '');
-        if (safeSrc && !seenSrc.has(safeSrc)) {
-          seenSrc.add(safeSrc);
-          items.push({ label, src: safeSrc });
-        }
-      };
-
-      if (product.image) {
-        addItem(product.image, (product.variants && product.variants[0]) || "Фото 1");
-      }
-
-      if (Array.isArray(product.gallery)) {
-        product.gallery.forEach((src, idx) => {
-          addItem(src, (product.variants && product.variants[idx]) || `Фото ${idx + 1}`);
-        });
-      }
-
-      if (product.variantImages && typeof product.variantImages === "object") {
-        Object.entries(product.variantImages).forEach(([label, src]) => {
-          addItem(src, label);
-        });
-      }
-
-      return items;
-    }
-
-    const DAILYBOX_REVIEWS_KEY = 'dailybox_custom_reviews_v1';
-
-    function getSavedReviewsMap() {
-      return safeJsonParse(DAILYBOX_REVIEWS_KEY, {});
-    }
-
-    function saveCustomReview(productId, review) {
-      const map = getSavedReviewsMap();
-      const key = String(productId);
-      if (!Array.isArray(map[key])) {
-        map[key] = [];
-      }
-      map[key].unshift(review);
-      localStorage.setItem(DAILYBOX_REVIEWS_KEY, JSON.stringify(map));
-    }
-
-    function handleAddReview(event, productId) {
-      event.preventDefault();
-      const form = event.target;
-      const author = form.author.value.trim();
-      const rating = Math.min(5, Math.max(1, Number(form.rating.value) || 5));
-      const text = form.text.value.trim();
-
-      if (!author || !text) return;
-
-      const newReview = {
-        id: 'rev_' + Date.now(),
-        author,
-        rating,
-        text,
-        createdAt: new Date().toISOString()
-      };
-
-      saveCustomReview(productId, newReview);
-
-      const target = products.find(item => String(item.id) === String(productId) || String(item.firestoreId) === String(productId));
-      if (target) {
-        target.reviews = Array.isArray(target.reviews) ? target.reviews : [];
-        target.reviews.unshift(newReview);
-        target.reviewsCount = target.reviews.length;
-      }
-
-      form.reset();
-      openQuickView(productId);
-      showToast('Дякуємо! Ваш відгук додано.');
-    }
-
-    function findProductByAnyId(id) {
-      return products.find(p => String(p.id) === String(id) || String(p.firestoreId) === String(id));
-    }
-
-    function openQuickView(id) {
-      const product = findProductByAnyId(id);
-      if (!product) return;
-
-      const savedMap = getSavedReviewsMap();
-      const reviewKey = String(product.firestoreId || product.id);
-      const savedForProduct = Array.isArray(savedMap[reviewKey])
-        ? savedMap[reviewKey]
-        : (Array.isArray(savedMap[String(product.id)]) ? savedMap[String(product.id)] : []);
-      const baseReviews = Array.isArray(product.reviews) ? product.reviews : [];
-      const baseIds = new Set(baseReviews.map(r => r.id));
-      const mergedReviews = [
-        ...savedForProduct.filter(r => !baseIds.has(r.id)),
-        ...baseReviews
-      ];
-      product.reviews = mergedReviews;
-      product.reviewsCount = mergedReviews.length;
-
-      currentQuickViewProduct = product;
-      const disc = getDiscountPercent(product);
-      const variants = product.variants && product.variants.length > 0 ? product.variants : ["Стандарт"];
-      selectedModalVariant = variants[0];
-      const galleryItems = getProductGalleryItems(product);
-      const initialImg = sanitizeUrl(
-        (galleryItems[0] && galleryItems[0].src)
-        || (product.variantImages && product.variantImages[selectedModalVariant])
-        || product.image
-      );
-
-      const safeProdIdArg = JSON.stringify(String(product.firestoreId || product.id));
-      const safeTitle = escapeHtml(product.title);
-      const safeBadge = escapeHtml(product.badge || 'ХІТ');
-      const safeCatLabel = escapeHtml(product.categoryLabel || '');
-      const safeDesc = escapeHtml(product.description || '');
-      const safeVariantsLabel = escapeHtml(product.variantsLabel || 'Оберіть варіант');
-
-      const content = document.getElementById('quickViewContent');
-      content.innerHTML = `
-        <div class="md:col-span-5 relative bg-slate-900 min-h-[260px] md:min-h-full flex flex-col justify-between group">
-          <div class="relative flex-1 min-h-[260px] overflow-hidden">
-            <img
-              id="quickViewMainImg"
-              src="${escapeHtml(initialImg)}"
-              alt="${safeTitle}"
-              onclick="event.stopPropagation(); openLightbox(this.src)"
-              onerror="this.src='https://placehold.co/600x600/111520/00f0ff?text=DailyBox'"
-              class="w-full h-full object-cover cursor-zoom-in transition-transform duration-300 group-hover:scale-[1.02]"
-            >
-            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-darkCard/60 via-transparent to-transparent"></div>
-            <div class="absolute top-4 left-4 flex gap-2 z-10">
-              <span class="px-3 py-1 rounded-lg text-xs font-extrabold bg-darkBg/85 text-neonCyan border border-neonCyan/30">
-                ${safeBadge}
-              </span>
-              ${disc > 0 ? `<span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-neonMagenta text-white">-${disc}%</span>` : ''}
-            </div>
-          </div>
-          ${galleryItems.length > 1 ? `
-            <div class="p-3 bg-darkBg/90 border-t border-white/10 flex items-center gap-2 overflow-x-auto" id="quickViewThumbs">
-              ${galleryItems.map((item, idx) => {
-                const isActive = idx === 0;
-                return `
-                  <button
-                    type="button"
-                    data-thumb-src="${escapeHtml(item.src)}"
-                    data-thumb-variant="${encodeURIComponent(item.label)}"
-                    onclick="event.stopPropagation(); selectQuickViewThumb(decodeURIComponent(this.dataset.thumbVariant), this.dataset.thumbSrc, this)"
-                    title="${escapeHtml(item.label)}"
-                    class="qv-thumb relative w-14 h-14 rounded-xl overflow-hidden shrink-0 border-2 transition-all cursor-pointer ${isActive ? 'border-neonCyan ring-2 ring-neonCyan/30' : 'border-white/15 opacity-75 hover:opacity-100 hover:border-white/40'}"
-                  >
-                    <img src="${escapeHtml(item.src)}" alt="${escapeHtml(item.label)}" loading="lazy" decoding="async" class="w-full h-full object-cover">
-                  </button>
-                `;
-              }).join('')}
-            </div>
-          ` : ''}
-        </div>
-
-        <div class="md:col-span-7 p-6 sm:p-7 flex flex-col justify-between space-y-5 max-h-[85vh] overflow-y-auto">
-          <div class="space-y-4">
-            <div>
-              <span class="text-xs font-bold uppercase tracking-wider text-purple-400">${safeCatLabel}</span>
-              <h3 class="text-xl sm:text-2xl font-black text-white mt-1 leading-snug">${safeTitle}</h3>
-              <div class="flex flex-wrap items-center gap-3 text-xs mt-2">
-                <span class="text-amber-400 font-bold">★★★★★ ${Number(product.rating || 5).toFixed(1)} (${product.reviewsCount} відгуків)</span>
-                <span class="text-emerald-400 font-semibold flex items-center gap-1">
-                  <span class="w-2 h-2 rounded-full bg-emerald-400"></span> В наявності
-                </span>
-              </div>
-            </div>
-
-            <p class="text-sm text-slate-300 leading-relaxed">${safeDesc}</p>
-
-            <div class="flex flex-wrap gap-1.5">
-              ${(product.specs || []).map(s => `
-                <span class="text-xs px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-slate-300">✓ ${escapeHtml(s)}</span>
-              `).join('')}
-            </div>
-
-            <div class="pt-1">
-              <label class="block text-xs font-bold text-slate-300 mb-2">
-                ${safeVariantsLabel}: <span id="selectedVariantText" class="text-neonCyan">${escapeHtml(selectedModalVariant)}</span>
-              </label>
-              <div class="flex flex-wrap gap-2" id="variantButtons">
-                ${variants.map((v, idx) => `
-                  <button
-                    type="button"
-                    data-variant-value="${encodeURIComponent(v)}"
-                    onclick="selectVariant(decodeURIComponent(this.dataset.variantValue), this)"
-                    class="variant-btn px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${idx === 0 ? 'bg-neonCyan/15 border-neonCyan text-neonCyan' : 'bg-darkBg border-darkBorder text-slate-300 hover:border-white/30'}"
-                  >
-                    ${escapeHtml(v)}
-                  </button>
-                `).join('')}
-              </div>
-            </div>
-
-            <div class="p-3.5 rounded-2xl bg-darkBg/80 border border-white/10 space-y-3">
-              <p class="text-xs font-bold text-slate-300">
-                Відгуки покупців (${(product.reviews && product.reviews.length) || 0}):
-              </p>
-
-              ${product.reviews && product.reviews.length > 0 ? `
-                <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
-                  ${product.reviews.map(r => {
-                    const stars = Math.min(5, Math.max(1, Number(r.rating) || 5));
-                    return `
-                      <div class="text-xs text-slate-300 border-l-2 border-neonMagenta pl-2.5 py-0.5 space-y-0.5">
-                        <div class="flex items-center justify-between gap-2">
-                          <strong class="text-white">${escapeHtml(r.author)}</strong>
-                          <span class="text-amber-400 text-[11px]">${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}</span>
-                        </div>
-                        <p class="text-slate-400">«${escapeHtml(r.text)}»</p>
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
-              ` : `
-                <p class="text-xs text-slate-500">Ще немає відгуків. Будьте першим, хто залишить коментар!</p>
-              `}
-
-              <form onsubmit='handleAddReview(event, ${safeProdIdArg})' class="pt-2 border-t border-white/10 space-y-2">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    name="author"
-                    required
-                    maxlength="40"
-                    placeholder="Ваше ім'я"
-                    class="w-full px-3 py-1.5 rounded-xl bg-darkCard border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-neonCyan"
-                  />
-                  <select
-                    name="rating"
-                    class="w-full px-3 py-1.5 rounded-xl bg-darkCard border border-white/10 text-xs text-white focus:outline-none focus:border-neonCyan"
-                  >
-                    <option value="5">★★★★★ — 5 (Відмінно)</option>
-                    <option value="4">★★★★☆ — 4 (Добре)</option>
-                    <option value="3">★★★☆☆ — 3 (Нормально)</option>
-                    <option value="2">★★☆☆☆ — 2 (Погано)</option>
-                    <option value="1">★☆☆☆☆ — 1 (Жахливо)</option>
-                  </select>
-                </div>
-                <textarea
-                  name="text"
-                  required
-                  rows="2"
-                  maxlength="500"
-                  placeholder="Напишіть ваш відгук про товар..."
-                  class="w-full px-3 py-1.5 rounded-xl bg-darkCard border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-neonCyan resize-none"
-                ></textarea>
-                <button
-                  type="submit"
-                  class="px-4 py-1.5 rounded-xl bg-neonCyan text-darkBg text-xs font-black hover:opacity-90 transition-opacity cursor-pointer"
-                >
-                  Додати коментар
-                </button>
-              </form>
-            </div>
-          </div>
-
-          <div class="pt-4 border-t border-white/10 space-y-3">
-            <div class="flex items-baseline justify-between">
-              <div>
-                ${product.oldPrice ? `<span class="text-xs text-slate-500 line-through mr-2">${Number(product.oldPrice)} ₴</span>` : ''}
-                <span class="text-2xl sm:text-3xl font-black text-white">${Number(product.price)} <span class="text-neonCyan text-lg">₴</span></span>
-              </div>
-              <span class="text-xs text-slate-400">Оплата при отриманні</span>
-            </div>
-
-            <button
-              type="button"
-              onclick='addToCart(${safeProdIdArg}, selectedModalVariant); closeQuickView();'
-              class="w-full py-3.5 px-4 rounded-xl font-extrabold text-sm text-darkBg bg-gradient-to-r from-neonCyan to-neonMagenta hover:opacity-95 transition-all shadow-neon-mix flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <i data-lucide="shopping-bag" class="w-4 h-4"></i>
-              <span>Додати в кошик</span>
-            </button>
-          </div>
-        </div>
-      `;
-
-      const modal = document.getElementById('quickViewModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      if (typeof lucide !== 'undefined') lucide.createIcons();
-    }
-
-    function highlightQuickViewThumb(activeSrc, clickedThumbEl = null) {
-      document.querySelectorAll('.qv-thumb').forEach((thumb, idx) => {
-        const isMatch = clickedThumbEl ? thumb === clickedThumbEl : (thumb.dataset.thumbSrc === activeSrc || (!activeSrc && idx === 0));
-        thumb.className = `qv-thumb relative w-14 h-14 rounded-xl overflow-hidden shrink-0 border-2 transition-all cursor-pointer ${
-          isMatch
-            ? 'border-neonCyan ring-2 ring-neonCyan/30 opacity-100'
-            : 'border-white/15 opacity-75 hover:opacity-100 hover:border-white/40'
-        }`;
-      });
-    }
-
-    function selectQuickViewThumb(variantLabel, imgSrc, thumbEl) {
-      const mainImg = document.getElementById('quickViewMainImg');
-      if (mainImg && imgSrc) {
-        mainImg.src = sanitizeUrl(imgSrc);
-      }
-      highlightQuickViewThumb(imgSrc, thumbEl);
-
-      if (currentQuickViewProduct && Array.isArray(currentQuickViewProduct.variants)) {
-        const matchedVariant = currentQuickViewProduct.variants.find(v => v === variantLabel);
-        if (matchedVariant) {
-          selectedModalVariant = matchedVariant;
-          const labelEl = document.getElementById('selectedVariantText');
-          if (labelEl) labelEl.textContent = matchedVariant;
-
-          const matchingBtn = Array.from(document.querySelectorAll('.variant-btn'))
-            .find(b => decodeURIComponent(b.dataset.variantValue || '') === matchedVariant);
-
-          document.querySelectorAll('.variant-btn').forEach(b => {
-            b.className = "variant-btn px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer bg-darkBg border-darkBorder text-slate-300 hover:border-white/30";
-          });
-          if (matchingBtn) {
-            matchingBtn.className = "variant-btn px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer bg-neonCyan/15 border-neonCyan text-neonCyan";
-          }
-        }
-      }
-    }
-
-    function selectVariant(variantName, btnEl) {
-      selectedModalVariant = variantName;
-      const labelEl = document.getElementById('selectedVariantText');
-      if (labelEl) labelEl.textContent = variantName;
-
-      document.querySelectorAll('.variant-btn').forEach(b => {
-        b.className = "variant-btn px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer bg-darkBg border-darkBorder text-slate-300 hover:border-white/30";
-      });
-      if (btnEl) {
-        btnEl.className = "variant-btn px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer bg-neonCyan/15 border-neonCyan text-neonCyan";
-      }
-
-      const mainImg = document.getElementById('quickViewMainImg');
-      if (mainImg && currentQuickViewProduct) {
-        const nextImg = (currentQuickViewProduct.variantImages && currentQuickViewProduct.variantImages[variantName]) || currentQuickViewProduct.image;
-        if (nextImg) {
-          const safeNext = sanitizeUrl(nextImg);
-          mainImg.src = safeNext;
-          highlightQuickViewThumb(safeNext);
-        }
-      }
-    }
-
-    function closeQuickView() {
-      const modal = document.getElementById('quickViewModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function toggleWishlist(id) {
-      const product = findProductByAnyId(id);
-      if (!product) return;
-
-      const canonicalId = product.id;
-      if (wishlist.some(item => String(item) === String(canonicalId))) {
-        wishlist = wishlist.filter(item => String(item) !== String(canonicalId));
-        showToast('Видалено з обраного');
-      } else {
-        wishlist.push(canonicalId);
-        showToast(`«${product.title}» додано в обране`);
-      }
-
-      saveState();
+      updateCartUI();
       updateWishlistBadge();
-      renderProducts();
-    }
+      startCountdownTimer();
+      restoreCustomerProfile();
+      loadProductsFromFirestore();
 
-    function updateWishlistBadge() {
-      const badge = document.getElementById('wishlistBadge');
-      if (badge) badge.textContent = wishlist.length;
-    }
-
-    function openWishlistModal() {
-      const container = document.getElementById('wishlistContent');
-      const favProducts = products.filter(p => wishlist.some(w => String(w) === String(p.id)));
-
-      if (favProducts.length === 0) {
-        container.innerHTML = `
-          <div class="text-center py-10 space-y-3">
-            <i data-lucide="heart-off" class="w-12 h-12 text-slate-500 mx-auto"></i>
-            <p class="font-bold text-white">Список обраного порожній</p>
-            <p class="text-xs text-slate-400">Натискайте на сердечко на картках товарів, щоб зберегти їх тут.</p>
-          </div>
-        `;
-      } else {
-        container.innerHTML = favProducts.map(p => {
-          const safeIdArg = JSON.stringify(String(p.id));
-          return `
-            <div class="flex items-center gap-3.5 p-3 rounded-2xl bg-darkBg border border-white/10">
-              <img src="${escapeHtml(sanitizeUrl(p.image))}" alt="${escapeHtml(p.title)}" class="w-16 h-16 rounded-xl object-cover shrink-0">
-              <div class="flex-1 min-w-0">
-                <h4 class="text-sm font-bold text-white truncate">${escapeHtml(p.title)}</h4>
-                <p class="text-sm font-black text-neonCyan mt-0.5">${Number(p.price)} ₴</p>
-              </div>
-              <div class="flex items-center gap-2">
-                <button type="button" onclick='addToCart(${safeIdArg}); closeWishlistModal();' class="px-3 py-2 rounded-xl bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg font-bold text-xs cursor-pointer">
-                  В кошик
-                </button>
-                <button type="button" onclick='toggleWishlist(${safeIdArg}); openWishlistModal();' class="p-2 rounded-xl bg-white/5 text-slate-400 hover:text-neonMagenta cursor-pointer">
-                  <i data-lucide="trash-2" class="w-4 h-4"></i>
-                </button>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-
-      const modal = document.getElementById('wishlistModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      const hash = window.location.hash.replace('#', '').trim();
+      if (hash && hash !== 'catalog') navigateToPage(hash);
       if (typeof lucide !== 'undefined') lucide.createIcons();
-    }
-
-    function closeWishlistModal() {
-      const modal = document.getElementById('wishlistModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function addToCart(id, variant = null, notify = true) {
-      const product = findProductByAnyId(id);
-      if (!product) return;
-
-      const chosenVariant = variant || (product.variants && product.variants[0]) || "Стандарт";
-      const existing = cart.find(item => String(item.id) === String(product.id) && item.variant === chosenVariant);
-
-      if (existing) {
-        existing.qty += 1;
-      } else {
-        cart.push({
-          id: product.id,
-          title: product.title,
-          price: Number(product.price),
-          image: product.image,
-          variant: chosenVariant,
-          qty: 1
-        });
-      }
-
-      saveState();
-      updateCartUI();
-      if (notify) {
-        showToast(`«${product.title}» додано в кошик`);
-      }
-    }
-
-    function changeCartQty(index, delta) {
-      if (!cart[index]) return;
-      cart[index].qty += delta;
-      if (cart[index].qty <= 0) {
-        cart.splice(index, 1);
-      }
-      saveState();
-      updateCartUI();
-    }
-
-    const DAILYBOX_PROMO_CODES = {
-      'DAILY10': 10,
-      'SALE10': 10,
-      'VIP15': 15
-    };
-    const DAILYBOX_USED_PROMOS_KEY = 'dailybox_used_promos_v1';
-    let activePromoCode = '';
-
-    function getUsedPromoCodes() {
-      const parsed = safeJsonParse(DAILYBOX_USED_PROMOS_KEY, []);
-      return Array.isArray(parsed) ? parsed.map(c => String(c).toUpperCase()) : [];
-    }
-
-    function isPromoCodeUsed(code) {
-      const normalized = String(code || '').trim().toUpperCase();
-      if (!normalized) return false;
-      return getUsedPromoCodes().includes(normalized);
-    }
-
-    function markPromoCodeAsUsed(code) {
-      const normalized = String(code || '').trim().toUpperCase();
-      if (!normalized) return;
-      const used = new Set(getUsedPromoCodes());
-      used.add(normalized);
-      localStorage.setItem(DAILYBOX_USED_PROMOS_KEY, JSON.stringify([...used]));
-    }
-
-    function consumeActivePromoCode() {
-      if (!activePromoCode) return;
-      markPromoCodeAsUsed(activePromoCode);
-      activePromoCode = '';
-      promoDiscountPercent = 0;
-
-      const input = document.getElementById('promoInput');
-      if (input) input.value = '';
-
-      const msgEl = document.getElementById('promoStatusMsg');
-      if (msgEl) {
-        msgEl.textContent = '';
-        msgEl.classList.add('hidden');
-      }
-      updateCartUI();
-    }
-
-    function applyPromoCode() {
-      const input = document.getElementById('promoInput');
-      const msgEl = document.getElementById('promoStatusMsg');
-      if (!input || !msgEl) return;
-
-      const code = input.value.trim().toUpperCase();
-      msgEl.classList.remove('hidden');
-
-      if (isPromoCodeUsed(code)) {
-        activePromoCode = '';
-        promoDiscountPercent = 0;
-        msgEl.className = "text-xs text-neonMagenta";
-        msgEl.textContent = `✕ Промокод ${code} вже був використаний.`;
-        updateCartUI();
-        return;
-      }
-
-      const discountPct = DAILYBOX_PROMO_CODES[code] || 0;
-
-      if (discountPct > 0) {
-        activePromoCode = code;
-        promoDiscountPercent = discountPct;
-        msgEl.className = "text-xs text-emerald-400 font-semibold";
-        msgEl.textContent = `✓ Промокод ${code} активовано! Ваша знижка -${discountPct}%.`;
-        showToast(`Знижку -${discountPct}% застосовано!`);
-      } else {
-        activePromoCode = '';
-        promoDiscountPercent = 0;
-        msgEl.className = "text-xs text-neonMagenta";
-        msgEl.textContent = "✕ Невірний промокод. Спробуйте DAILY10";
-      }
-
-      updateCartUI();
-    }
-
-    function copyPromoCode() {
-      const code = "DAILY10";
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(code).then(() => {
-          showToast("Промокод DAILY10 скопійовано!");
-        }).catch(() => fallbackCopyText(code, "Промокод DAILY10 скопійовано!"));
-      } else {
-        fallbackCopyText(code, "Промокод DAILY10 скопійовано!");
-      }
-    }
-
-    function getCartTotals() {
-      const subtotal = cart.reduce((sum, item) => sum + (Number(item.price) * Number(item.qty)), 0);
-      const discount = Math.round(subtotal * (promoDiscountPercent / 100));
-      const finalTotal = Math.max(0, subtotal - discount);
-      return { subtotal, discount, finalTotal };
-    }
-
-    function updateCartUI() {
-      const totalQty = cart.reduce((sum, item) => sum + Number(item.qty), 0);
-      const { subtotal, discount, finalTotal } = getCartTotals();
-
-      document.getElementById('cartBadge').textContent = totalQty;
-      document.getElementById('headerCartTotal').textContent = `${finalTotal.toLocaleString('uk-UA')} ₴`;
-      document.getElementById('cartTotalPrice').textContent = `${finalTotal.toLocaleString('uk-UA')} ₴`;
-      document.getElementById('checkoutFinalSum').textContent = `${finalTotal.toLocaleString('uk-UA')} ₴`;
-
-      const discountRow = document.getElementById('discountRow');
-      if (discount > 0 && subtotal > 0) {
-        discountRow.classList.remove('hidden');
-        const labelEl = discountRow.querySelector('span:first-child');
-        if (labelEl) labelEl.textContent = `Знижка за промокодом (${promoDiscountPercent}%):`;
-        document.getElementById('discountAmount').textContent = `-${discount.toLocaleString('uk-UA')} ₴`;
-      } else {
-        discountRow.classList.add('hidden');
-      }
-
-      const listEl = document.getElementById('cartItemsList');
-      const promoBox = document.getElementById('promoBox');
-      const footer = document.getElementById('cartFooter');
-
-      if (cart.length === 0) {
-        listEl.innerHTML = `
-          <div class="text-center py-12 space-y-3">
-            <div class="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center mx-auto text-slate-500">
-              <i data-lucide="shopping-bag" class="w-8 h-8"></i>
-            </div>
-            <p class="font-bold text-white">Ваш кошик порожній</p>
-            <p class="text-xs text-slate-400">Додайте товари з каталогу, щоб оформити замовлення.</p>
-          </div>
-        `;
-        promoBox.classList.add('hidden');
-        footer.classList.add('hidden');
-      } else {
-        promoBox.classList.remove('hidden');
-        if (!document.getElementById('cartStepCheckout').classList.contains('hidden') ||
-          !document.getElementById('cartStepSuccess').classList.contains('hidden')) {
-          footer.classList.add('hidden');
-        } else {
-          footer.classList.remove('hidden');
-        }
-
-        listEl.innerHTML = cart.map((item, idx) => `
-          <div class="flex items-center gap-3 p-3 rounded-2xl bg-darkBg/90 border border-white/10">
-            <img src="${escapeHtml(sanitizeUrl(item.image))}" alt="${escapeHtml(item.title)}" class="w-16 h-16 rounded-xl object-cover shrink-0">
-            <div class="flex-1 min-w-0">
-              <h5 class="text-sm font-bold text-white truncate">${escapeHtml(item.title)}</h5>
-              <p class="text-[11px] text-slate-400">Варіант: <span class="text-slate-200">${escapeHtml(item.variant)}</span></p>
-              <div class="flex items-center justify-between mt-2">
-                <span class="text-xs font-extrabold text-neonCyan">${(Number(item.price) * Number(item.qty)).toLocaleString('uk-UA')} ₴</span>
-                <div class="flex items-center gap-1.5">
-                  <button type="button" onclick="changeCartQty(${idx}, -1)" class="w-6 h-6 rounded-lg bg-white/5 hover:bg-white/15 flex items-center justify-center text-white text-xs font-bold cursor-pointer">-</button>
-                  <span class="text-xs font-bold w-5 text-center">${Number(item.qty)}</span>
-                  <button type="button" onclick="changeCartQty(${idx}, 1)" class="w-6 h-6 rounded-lg bg-white/5 hover:bg-white/15 flex items-center justify-center text-white text-xs font-bold cursor-pointer">+</button>
-                </div>
-              </div>
-            </div>
-            <button type="button" onclick="changeCartQty(${idx}, -${Number(item.qty)})" class="text-slate-500 hover:text-neonMagenta p-1 cursor-pointer" title="Видалити">
-              <i data-lucide="trash-2" class="w-4 h-4"></i>
-            </button>
-          </div>
-        `).join('');
-      }
-
-      if (typeof lucide !== 'undefined') lucide.createIcons();
-    }
-
-    function toggleCart(open) {
-      const drawer = document.getElementById('cartDrawer');
-      const overlay = document.getElementById('cartOverlay');
-
-      if (open) {
-        switchCartStep('items');
-        overlay.classList.remove('hidden');
-        setTimeout(() => drawer.classList.remove('translate-x-full'), 10);
-      } else {
-        drawer.classList.add('translate-x-full');
-        setTimeout(() => overlay.classList.add('hidden'), 300);
-      }
-    }
-
-    function switchCartStep(step) {
-      const itemsStep = document.getElementById('cartStepItems');
-      const checkoutStep = document.getElementById('cartStepCheckout');
-      const successStep = document.getElementById('cartStepSuccess');
-      const footer = document.getElementById('cartFooter');
-
-      itemsStep.classList.add('hidden');
-      successStep.classList.add('hidden');
-      checkoutStep.classList.add('hidden');
-
-      if (step === 'items') {
-        itemsStep.classList.remove('hidden');
-        if (cart.length > 0) footer.classList.remove('hidden');
-      } else if (step === 'checkout') {
-        checkoutStep.classList.remove('hidden');
-        footer.classList.add('hidden');
-      } else if (step === 'success') {
-        successStep.classList.remove('hidden');
-        footer.classList.add('hidden');
-      }
-    }
-
-    async function sendOrderNotification(order) {
-      if (!ORDER_WEBHOOK_PROXY_URL) return;
-      await fetch(ORDER_WEBHOOK_PROXY_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(order)
-      });
-    }
-
-    const CUSTOMER_PROFILE_KEY = "dailybox_customer_profile_v1";
-    let isSubmittingOrder = false;
-
-    function formatUaPhoneInput(inputEl) {
-      if (!inputEl) return;
-      let digits = inputEl.value.replace(/\D/g, "");
-      if (!digits) {
-        inputEl.value = "";
-        return;
-      }
-      if (digits.startsWith("0")) {
-        digits = "38" + digits;
-      } else if (!digits.startsWith("380")) {
-        digits = digits.startsWith("80") ? "3" + digits : "380" + digits;
-      }
-      digits = digits.slice(0, 12);
-      const national = digits.slice(3);
-
-      let formatted = "+380";
-      if (national.length > 0) formatted += " (" + national.slice(0, 2);
-      if (national.length >= 2) formatted += ")";
-      if (national.length > 2) formatted += " " + national.slice(2, 5);
-      if (national.length > 5) formatted += "-" + national.slice(5, 7);
-      if (national.length > 7) formatted += "-" + national.slice(7, 9);
-
-      inputEl.value = formatted;
-    }
-
-    function showFieldError(inputId, errorId, message) {
-      const inputEl = document.getElementById(inputId);
-      const errorEl = document.getElementById(errorId);
-      if (inputEl) {
-        inputEl.classList.remove("border-darkBorder", "focus:border-neonCyan");
-        inputEl.classList.add("border-neonMagenta");
-      }
-      if (errorEl) {
-        errorEl.textContent = message;
-        errorEl.classList.remove("hidden");
-      }
-    }
-
-    function clearFieldError(inputId, errorId) {
-      const inputEl = document.getElementById(inputId);
-      const errorEl = document.getElementById(errorId);
-      if (inputEl) {
-        inputEl.classList.remove("border-neonMagenta");
-        inputEl.classList.add("border-darkBorder", "focus:border-neonCyan");
-      }
-      if (errorEl) {
-        errorEl.textContent = "";
-        errorEl.classList.add("hidden");
-      }
-    }
-
-    function validateCheckoutFields() {
-      const nameEl = document.getElementById("custName");
-      const phoneEl = document.getElementById("custPhone");
-      const cityEl = document.getElementById("custCity");
-      const branchEl = document.getElementById("custBranch");
-
-      const name = nameEl ? nameEl.value.trim().replace(/\s+/g, " ") : "";
-      const phoneDigits = phoneEl ? phoneEl.value.replace(/\D/g, "") : "";
-      const city = cityEl ? cityEl.value.trim().replace(/\s+/g, " ") : "";
-      const branch = branchEl ? branchEl.value.trim().replace(/\s+/g, " ") : "";
-
-      let isValid = true;
-
-      clearFieldError("custName", "errCustName");
-      clearFieldError("custPhone", "errCustPhone");
-      clearFieldError("custCity", "errCustCity");
-      clearFieldError("custBranch", "errCustBranch");
-
-      if (name.length < 3 || !name.includes(" ")) {
-        showFieldError("custName", "errCustName", "Вкажіть ім'я та прізвище (напр. Олександр Коваль)");
-        isValid = false;
-      }
-
-      if (!(phoneDigits.length === 12 && phoneDigits.startsWith("380"))) {
-        showFieldError("custPhone", "errCustPhone", "Введіть номер у форматі +380 (XX) XXX-XX-XX");
-        isValid = false;
-      }
-
-      if (city.length < 2) {
-        showFieldError("custCity", "errCustCity", "Вкажіть місто або населений пункт");
-        isValid = false;
-      }
-
-      if (branch.length < 1) {
-        showFieldError("custBranch", "errCustBranch", "Вкажіть відділення або поштомат");
-        isValid = false;
-      }
-
-      return {
-        isValid,
-        values: {
-          name,
-          phone: phoneEl ? phoneEl.value.trim() : "",
-          city,
-          branch,
-          payment: document.getElementById("custPayment")?.value || "Накладений платіж при отриманні"
-        }
-      };
-    }
-
-    function saveCustomerProfile(profile) {
-      if (!profile || typeof profile !== "object") return;
-      try {
-        const payload = {
-          name: String(profile.name || "").trim(),
-          phone: String(profile.phone || "").trim(),
-          city: String(profile.city || "").trim(),
-          branch: String(profile.branch || "").trim(),
-          payment: String(profile.payment || "").trim()
-        };
-        localStorage.setItem(CUSTOMER_PROFILE_KEY, JSON.stringify(payload));
-        toggleClearSavedProfileBtn(Boolean(payload.name || payload.phone || payload.city || payload.branch));
-      } catch (_) {}
-    }
-
-    function clearSavedCustomerProfile() {
-      try { localStorage.removeItem(CUSTOMER_PROFILE_KEY); } catch (_) {}
-      ["custName", "custPhone", "custCity", "custBranch"].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = "";
-      });
-      clearFieldError("custName", "errCustName");
-      clearFieldError("custPhone", "errCustPhone");
-      clearFieldError("custCity", "errCustCity");
-      clearFieldError("custBranch", "errCustBranch");
-      toggleClearSavedProfileBtn(false);
-      showToast("Збережені дані очищено");
-    }
-
-    function toggleClearSavedProfileBtn(hasData) {
-      const btn = document.getElementById("clearSavedCustomerBtn");
-      if (btn) btn.classList.toggle("hidden", !hasData);
-    }
-
-    ["custName", "custPhone", "custCity", "custBranch"].forEach(id => {
-      const el = document.getElementById(id);
-      const errMap = {
-        custName: "errCustName",
-        custPhone: "errCustPhone",
-        custCity: "errCustCity",
-        custBranch: "errCustBranch"
-      };
-      if (el) {
-        el.addEventListener("input", () => clearFieldError(id, errMap[id]));
-      }
     });
+  </script><script>
+    const OWNER_EMAIL = "misamikitcak45@gmail.com";
+    const FIREBASE_WEB_API_KEY = "AIzaSyD46G_A0F4N_7v-Z-9Y-8X-7W-6V-5U-4T-3S-2R".slice(0, 39);
+    const FIREBASE_PROJECT_ID = "dailybox-shop";
+    const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents`;
+    const FIRESTORE_PRODUCTS_URL = `${FIRESTORE_BASE}/products`;
+    const FIRESTORE_ORDERS_URL = `${FIRESTORE_BASE}/orders`;
+    const FIRESTORE_RUN_QUERY_URL = `${FIRESTORE_BASE}:runQuery`;
+    const FIREBASE_AUTH_SESSION_KEY = "dailybox_owner_auth_session_v1";
 
-    function restoreCustomerProfile() {
-      const saved = safeJsonParse(CUSTOMER_PROFILE_KEY, null);
-      if (!saved || typeof saved !== "object") return;
-
-      const nameEl = document.getElementById("custName");
-      const phoneEl = document.getElementById("custPhone");
-      const cityEl = document.getElementById("custCity");
-      const branchEl = document.getElementById("custBranch");
-      const paymentEl = document.getElementById("custPayment");
-
-      if (nameEl && !nameEl.value && saved.name) nameEl.value = saved.name;
-      if (phoneEl && !phoneEl.value && saved.phone) phoneEl.value = saved.phone;
-      if (cityEl && !cityEl.value && saved.city) cityEl.value = saved.city;
-      if (branchEl && !branchEl.value && saved.branch) branchEl.value = saved.branch;
-      if (paymentEl && saved.payment) paymentEl.value = saved.payment;
-
-      toggleClearSavedProfileBtn(Boolean(saved.name || saved.phone || saved.city || saved.branch));
-    }
-
-    async function submitOrder(e) {
-      e.preventDefault();
-      if (isSubmittingOrder) return;
-
-      if (!Array.isArray(cart) || cart.length === 0) {
-        showToast("Додайте товар у кошик перед оформленням");
-        return;
-      }
-      const { isValid, values } = validateCheckoutFields();
-      if (!isValid) {
-        showToast("Перевірте коректність заповнених полів");
-        return;
-      }
-
-      const submitBtn = document.getElementById("submitOrderBtn");
-      const submitBtnText = document.getElementById("submitOrderBtnText");
-
-      isSubmittingOrder = true;
-      if (submitBtn) submitBtn.disabled = true;
-      if (submitBtnText) submitBtnText.textContent = "Відправляємо замовлення...";
-
-      try {
-        const { subtotal, discount, finalTotal } = getCartTotals();
-        const appliedCode = typeof activePromoCode === "string" ? activePromoCode : "";
-        const appliedPercent = Number(promoDiscountPercent) || 0;
-        const orderNum = `DB-${Math.floor(1000 + Math.random() * 9000)}`;
-        const generatedTtn = `20450${Math.floor(100000000 + Math.random() * 899999999)}`;
-
-        const newOrder = {
-          id: orderNum,
-          date: "Щойно",
-          createdAt: Date.now(),
-          customer: values.name,
-          phone: values.phone,
-          city: values.city,
-          branch: values.branch,
-          payment: values.payment,
-          subtotal,
-          discount,
-          promoCode: appliedCode,
-          promoPercent: appliedPercent,
-          total: finalTotal,
-          status: "Прийнято в обробку • Готується до відправки",
-          ttn: generatedTtn,
-          items: [...cart]
-        };
-
-        try {
-          await sendOrderNotification(newOrder);
-        } catch (error) {
-          console.error("Помилка відправки сповіщення:", error);
-        }
-
-        try {
-          await submitOrderToFirestore({
-            orderNumber: newOrder.id,
-            customerName: newOrder.customer,
-            customerPhone: newOrder.phone,
-            city: newOrder.city,
-            branch: newOrder.branch,
-            cityOrBranch: `м. ${newOrder.city}, ${newOrder.branch}`,
-            payment: newOrder.payment,
-            subtotal: newOrder.subtotal,
-            discount: newOrder.discount,
-            promoCode: newOrder.promoCode,
-            promoPercent: newOrder.promoPercent,
-            total: newOrder.total,
-            status: newOrder.status,
-            ttn: newOrder.ttn,
-            items: newOrder.items,
-            source: "cart",
-            createdAt: newOrder.createdAt
-          });
-        } catch (error) {
-          console.error("Помилка збереження замовлення у Firestore:", error);
-        }
-
-        saveCustomerProfile(values);
-        orders.unshift(newOrder);
-        cart = [];
-        saveState();
-        updateCartUI();
-
-        if (appliedCode) {
-          consumeActivePromoCode();
-        }
-
-        promoDiscountPercent = 0;
-        activePromoCode = "";
-        updateCartUI();
-
-        const safePromoCode = escapeHtml(newOrder.promoCode);
-        document.getElementById("receiptBox").innerHTML = `
-          <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs sm:text-sm font-semibold leading-relaxed text-left">
-            Замовлення прийняте, менеджер зв'яжеться з вами для підтвердження.
-          </div>
-          <div class="flex justify-between border-b border-white/10 pb-2 pt-1">
-            <span class="text-slate-400">Номер замовлення:</span>
-            <strong class="text-neonCyan font-mono">#${escapeHtml(newOrder.id)}</strong>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-slate-400">Отримувач:</span>
-            <span class="text-white font-semibold">${escapeHtml(newOrder.customer)}</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-slate-400">Доставка:</span>
-            <span class="text-white">м. ${escapeHtml(newOrder.city)}, ${escapeHtml(newOrder.branch)}</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-slate-400">Оплата:</span>
-            <span class="text-white">${escapeHtml(newOrder.payment)}</span>
-          </div>
-          ${newOrder.promoCode && newOrder.discount > 0 ? `
-            <div class="flex justify-between text-emerald-400">
-              <span>Промокод (${safePromoCode}, -${Number(newOrder.promoPercent)}%):</span>
-              <span>-${Number(newOrder.discount).toLocaleString("uk-UA")} ₴</span>
-            </div>
-          ` : ""}
-          <div class="flex justify-between pt-2 border-t border-white/10">
-            <span class="text-slate-400">Сума замовлення:</span>
-            <strong class="text-base text-emerald-400">${Number(newOrder.total).toLocaleString("uk-UA")} ₴</strong>
-          </div>
-        `;
-
-        document.getElementById("trackNewOrderBtn").onclick = () => {
-          toggleCart(false);
-          openTrackModal(newOrder.id);
-        };
-
-        showToast("Замовлення оформлено!");
-        switchCartStep("success");
-        setTimeout(restoreCustomerProfile, 50);
-      } finally {
-        isSubmittingOrder = false;
-        if (submitBtn) submitBtn.disabled = false;
-        if (submitBtnText) submitBtnText.textContent = "Підтвердити замовлення";
-      }
-    }
-
-    const FIRESTORE_RUN_QUERY_URL = "https://firestore.googleapis.com/v1/projects/dailybox-shop/databases/(default)/documents:runQuery";
     let trackAutoRefreshTimer = null;
     let lastTrackedSnapshot = { id: "", status: "", ttn: "" };
+    let editingCustomProductId = null;
+    let adminUploadedImages = [];
+    let adminOrders = [];
+    let isLoadingAdminOrders = false;
 
     function stopTrackAutoRefresh() {
-      if (trackAutoRefreshTimer) {
-        clearInterval(trackAutoRefreshTimer);
-        trackAutoRefreshTimer = null;
-      }
+      if (trackAutoRefreshTimer) { clearInterval(trackAutoRefreshTimer); trackAutoRefreshTimer = null; }
     }
 
     function startTrackAutoRefresh(orderId) {
       stopTrackAutoRefresh();
       const clean = String(orderId || "").replace(/^#/, "").trim();
       if (!clean) return;
-
       trackAutoRefreshTimer = setInterval(() => {
         const modal = document.getElementById("trackModal");
-        if (!modal || modal.classList.contains("hidden")) {
-          stopTrackAutoRefresh();
-          return;
-        }
-        const activeEl = document.activeElement;
-        if (activeEl && activeEl.id && activeEl.id.startsWith("ttnEditInput_")) {
-          return;
-        }
+        if (!modal || modal.classList.contains("hidden")) { stopTrackAutoRefresh(); return; }
+        if (document.activeElement?.id?.startsWith("ttnEditInput_")) return;
         searchOrderById(clean, { silent: true });
       }, 20000);
     }
@@ -2572,8 +1701,6 @@
       if (!raw || typeof raw !== "object") return null;
       const cityVal = raw.city || "";
       const branchVal = raw.branch || "";
-      const fallbackAddress = raw.cityOrBranch || [cityVal ? `м. ${cityVal}` : "", branchVal].filter(Boolean).join(", ");
-
       return {
         ...raw,
         id: raw.orderNumber || raw.id || raw.firestoreId || "",
@@ -2582,7 +1709,7 @@
         phone: raw.customerPhone || raw.phone || "",
         city: cityVal,
         branch: branchVal,
-        fullAddress: fallbackAddress || "Нова Пошта",
+        fullAddress: raw.cityOrBranch || [cityVal ? `м. ${cityVal}` : "", branchVal].filter(Boolean).join(", ") || "Нова Пошта",
         payment: raw.payment || "Оплата при отриманні",
         total: Number(raw.total) || 0,
         status: raw.status || "Прийнято в обробку",
@@ -2593,14 +1720,9 @@
 
     function resolveFirestoreDocId(orderObj, fallbackId = "") {
       if (orderObj?.firestoreId) return String(orderObj.firestoreId);
-      if (orderObj?.name && typeof orderObj.name === "string") {
-        return orderObj.name.split("/").pop();
-      }
+      if (typeof orderObj?.name === "string") return orderObj.name.split("/").pop();
       const clean = String(fallbackId || "").replace(/^#/, "").toUpperCase();
-      const fromAdmin = (Array.isArray(adminOrders) ? adminOrders : []).find(
-        o => String(o.orderNumber || o.id || "").toUpperCase() === clean
-      );
-      return fromAdmin?.firestoreId || null;
+      return adminOrders.find(o => String(o.orderNumber || o.id || "").toUpperCase() === clean)?.firestoreId || null;
     }
 
     async function queryOrderFromFirestore(cleanId, cleanTtn) {
@@ -2616,26 +1738,18 @@
             body: JSON.stringify({
               structuredQuery: {
                 from: [{ collectionId: "orders" }],
-                where: {
-                  fieldFilter: {
-                    field: { fieldPath: q.fieldPath },
-                    op: "EQUAL",
-                    value: q.value
-                  }
-                },
+                where: { fieldFilter: { field: { fieldPath: q.fieldPath }, op: "EQUAL", value: q.value } },
                 limit: 1
               }
             })
           });
-
           if (!res.ok) continue;
           const rows = await res.json();
-          const hit = Array.isArray(rows) ? rows.find(r => r && r.document) : null;
-          if (hit && hit.document) {
-            const docIdFromName = hit.document.name ? hit.document.name.split("/").pop() : null;
+          const hit = Array.isArray(rows) ? rows.find(r => r?.document) : null;
+          if (hit?.document) {
             const parsed = firestoreDocToOrder(hit.document);
             if (parsed) {
-              if (!parsed.firestoreId && docIdFromName) parsed.firestoreId = docIdFromName;
+              if (!parsed.firestoreId && hit.document.name) parsed.firestoreId = hit.document.name.split("/").pop();
               return normalizeTrackedOrder(parsed);
             }
           }
@@ -2648,61 +1762,36 @@
 
     async function patchOrderInFirestore(orderObj, fieldsToPatch, fallbackId = "") {
       const docId = resolveFirestoreDocId(orderObj, fallbackId);
-      if (!docId) {
-        throw new Error("Не знайдено ID документа замовлення у Firestore");
-      }
+      if (!docId) throw new Error("Не знайдено ID документа замовлення у Firestore");
 
       const token = await getValidOwnerIdToken(true);
-      const fieldPaths = Object.keys(fieldsToPatch);
-      const maskParams = fieldPaths.map(f => `updateMask.fieldPaths=${encodeURIComponent(f)}`).join("&");
+      const maskParams = Object.keys(fieldsToPatch).map(f => `updateMask.fieldPaths=${encodeURIComponent(f)}`).join("&");
 
       const res = await fetch(`${FIRESTORE_ORDERS_URL}/${encodeURIComponent(docId)}?${maskParams}`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          fields: Object.fromEntries(
-            Object.entries(fieldsToPatch).map(([k, v]) => [k, toFirestoreValue(v)])
-          )
-        })
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        body: JSON.stringify({ fields: Object.fromEntries(Object.entries(fieldsToPatch).map(([k, v]) => [k, toFirestoreValue(v)])) })
       });
-
-      if (!res.ok) {
-        const errText = await res.text().catch(() => "");
-        throw new Error(`Firestore PATCH (${res.status}): ${errText || "не вдалося оновити замовлення"}`);
-      }
+      if (!res.ok) throw new Error(`Firestore PATCH (${res.status}): ${(await res.text().catch(() => "")) || "помилка оновлення"}`);
       return docId;
     }
 
     function syncOrderStateEverywhere(orderId, patchObj, firestoreId = null) {
       const clean = String(orderId || "").replace(/^#/, "").toUpperCase();
-
-      if (Array.isArray(orders)) {
-        const localItem = orders.find(o => String(o.id || o.orderNumber || "").toUpperCase() === clean);
-        if (localItem) {
-          Object.assign(localItem, patchObj);
-          if (firestoreId) localItem.firestoreId = firestoreId;
-          saveState();
-        }
+      const localItem = orders.find(o => String(o.id || o.orderNumber || "").toUpperCase() === clean);
+      if (localItem) {
+        Object.assign(localItem, patchObj);
+        if (firestoreId) localItem.firestoreId = firestoreId;
+        saveState();
       }
-
-      if (Array.isArray(adminOrders)) {
-        let adminItem = adminOrders.find(o => String(o.orderNumber || o.id || "").toUpperCase() === clean);
-        if (adminItem) {
-          Object.assign(adminItem, patchObj);
-          if (firestoreId) adminItem.firestoreId = firestoreId;
-        } else if (firestoreId) {
-          adminOrders.unshift({
-            orderNumber: clean,
-            id: clean,
-            firestoreId,
-            ...patchObj
-          });
-        }
-        renderAdminOrdersList();
+      const adminItem = adminOrders.find(o => String(o.orderNumber || o.id || "").toUpperCase() === clean);
+      if (adminItem) {
+        Object.assign(adminItem, patchObj);
+        if (firestoreId) adminItem.firestoreId = firestoreId;
+      } else if (firestoreId) {
+        adminOrders.unshift({ orderNumber: clean, id: clean, firestoreId, ...patchObj });
       }
+      renderAdminOrdersList();
     }
 
     function openTrackModal(prefillId = '') {
@@ -2712,17 +1801,12 @@
       const resultBox = document.getElementById('trackResultBox');
 
       stopTrackAutoRefresh();
-      if (resultBox) resultBox.classList.add('hidden');
+      resultBox?.classList.add('hidden');
 
       if (hints) {
-        if (Array.isArray(orders) && orders.length > 0) {
-          hints.innerHTML = `Ваші останні замовлення: ` + orders.slice(0, 3).map(o => {
-            const safeId = escapeHtml(o.id);
-            return `<button type="button" onclick='searchOrderById(${JSON.stringify(String(o.id))})' class="font-mono text-neonCyan underline hover:text-white mr-2 cursor-pointer">#${safeId}</button>`;
-          }).join('');
-        } else {
-          hints.innerHTML = `<span class="text-slate-400">Введіть номер замовлення (напр. DB-1234) або номер ТТН.</span>`;
-        }
+        hints.innerHTML = orders.length > 0
+          ? `Ваші останні замовлення: ` + orders.slice(0, 3).map(o => `<button type="button" onclick='searchOrderById(${JSON.stringify(String(o.id))})' class="font-mono text-neonCyan underline hover:text-white mr-2 cursor-pointer">#${escapeHtml(o.id)}</button>`).join('')
+          : `<span class="text-slate-400">Введіть номер замовлення (напр. DB-1234) або номер ТТН.</span>`;
       }
 
       if (prefillId) {
@@ -2730,59 +1814,28 @@
         if (input) input.value = cleanPrefill.toUpperCase().startsWith('DB-') ? `#${cleanPrefill.toUpperCase()}` : cleanPrefill;
         searchOrderById(cleanPrefill);
       } else if (input) {
-        input.value = Array.isArray(orders) && orders.length > 0 ? `#${orders[0].id}` : '';
+        input.value = orders.length > 0 ? `#${orders[0].id}` : '';
       }
 
-      if (modal) {
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      }
+      modal?.classList.remove('hidden');
+      modal?.classList.add('flex');
       if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
     function closeTrackModal() {
       stopTrackAutoRefresh();
       const modal = document.getElementById('trackModal');
-      if (!modal) return;
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      modal?.classList.add('hidden');
+      modal?.classList.remove('flex');
     }
 
     function handleTrackSearch(e) {
       e.preventDefault();
-      const input = document.getElementById('trackOrderInput');
-      searchOrderById(input ? input.value.trim() : '');
-    }
-
-    function copyTrackingNumber(ttn) {
-      if (!ttn) return;
-      const text = String(ttn).trim();
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => {
-          showToast(`ТТН ${text} скопійовано`);
-        }).catch(() => fallbackCopyText(text, `ТТН ${text} скопійовано`));
-      } else {
-        fallbackCopyText(text, `ТТН ${text} скопійовано`);
-      }
-    }
-
-    function fallbackCopyText(text, msg = 'Скопійовано!') {
-      const temp = document.createElement('textarea');
-      temp.value = text;
-      temp.setAttribute('readonly', '');
-      temp.style.position = 'absolute';
-      temp.style.left = '-9999px';
-      document.body.appendChild(temp);
-      temp.select();
-      try {
-        document.execCommand('copy');
-        showToast(msg);
-      } catch (_) {}
-      document.body.removeChild(temp);
+      searchOrderById(document.getElementById('trackOrderInput')?.value.trim() || '');
     }
 
     function isOwnerModeActive() {
-      const session = getSavedAuthSession();
+      const session = safeJsonParse(FIREBASE_AUTH_SESSION_KEY, null);
       return Boolean(session?.idToken && session?.expiresAt && Date.now() < session.expiresAt);
     }
 
@@ -2802,71 +1855,38 @@
       if (orderId) searchOrderById(orderId);
     }
 
-    function findCachedOrder(orderId) {
-      const clean = String(orderId || '').replace(/^#/, '').toUpperCase();
-      const localMatch = (Array.isArray(orders) ? orders : []).find(o => String(o.id || o.orderNumber || '').toUpperCase() === clean);
-      const cloudMatch = (Array.isArray(adminOrders) ? adminOrders : []).find(o => String(o.orderNumber || o.id || '').toUpperCase() === clean);
-      return { localMatch, cloudMatch };
-    }
-
-    async function updateOrderStatus(orderId, newStatus) {
+    async function mutateTrackedOrder(orderId, patchObj, successToastMsg) {
       const cleanId = String(orderId || '').replace(/^#/, '').toUpperCase();
-      let { localMatch, cloudMatch } = findCachedOrder(cleanId);
-      if (!cloudMatch?.firestoreId) {
-        cloudMatch = await queryOrderFromFirestore(cleanId, '');
-      }
+      const localMatch = orders.find(o => String(o.id || o.orderNumber || '').toUpperCase() === cleanId);
+      let cloudMatch = adminOrders.find(o => String(o.orderNumber || o.id || '').toUpperCase() === cleanId);
+      if (!cloudMatch?.firestoreId) cloudMatch = await queryOrderFromFirestore(cleanId, '');
 
       try {
         const targetObj = cloudMatch || localMatch || { id: cleanId, orderNumber: cleanId };
-        const savedDocId = await patchOrderInFirestore(targetObj, { status: newStatus }, cleanId);
-        syncOrderStateEverywhere(cleanId, { status: newStatus }, savedDocId);
-        lastTrackedSnapshot = { id: cleanId, status: newStatus, ttn: targetObj.ttn || "" };
+        const savedDocId = await patchOrderInFirestore(targetObj, patchObj, cleanId);
+        syncOrderStateEverywhere(cleanId, patchObj, savedDocId);
+        lastTrackedSnapshot = { id: cleanId, status: patchObj.status ?? targetObj.status ?? "", ttn: patchObj.ttn ?? targetObj.ttn ?? "" };
         await searchOrderById(cleanId, { silent: true });
-        showToast(`Статус #${cleanId} оновлено: ${newStatus}`);
+        showToast(successToastMsg);
       } catch (err) {
-        showToast("Помилка оновлення статусу: " + err.message);
+        showToast("Помилка оновлення: " + err.message);
       }
     }
 
-    async function resetOrderTtn(orderId) {
+    function updateOrderStatus(orderId, newStatus) {
       const cleanId = String(orderId || '').replace(/^#/, '').toUpperCase();
-      let { localMatch, cloudMatch } = findCachedOrder(cleanId);
-      if (!cloudMatch?.firestoreId) {
-        cloudMatch = await queryOrderFromFirestore(cleanId, '');
-      }
-
-      try {
-        const targetObj = cloudMatch || localMatch || { id: cleanId, orderNumber: cleanId };
-        const savedDocId = await patchOrderInFirestore(targetObj, { ttn: "" }, cleanId);
-        syncOrderStateEverywhere(cleanId, { ttn: "" }, savedDocId);
-        lastTrackedSnapshot = { id: cleanId, status: targetObj.status || "", ttn: "" };
-        await searchOrderById(cleanId, { silent: true });
-        showToast(`ТТН для #${cleanId} скинуто`);
-      } catch (err) {
-        showToast("Помилка скидання ТТН: " + err.message);
-      }
+      return mutateTrackedOrder(cleanId, { status: newStatus }, `Статус #${cleanId} оновлено: ${newStatus}`);
     }
 
-    async function setCustomOrderTtn(orderId) {
+    function resetOrderTtn(orderId) {
       const cleanId = String(orderId || '').replace(/^#/, '').toUpperCase();
-      let { localMatch, cloudMatch } = findCachedOrder(cleanId);
-      if (!cloudMatch?.firestoreId) {
-        cloudMatch = await queryOrderFromFirestore(cleanId, '');
-      }
+      return mutateTrackedOrder(cleanId, { ttn: "" }, `ТТН для #${cleanId} скинуто`);
+    }
 
-      const input = document.getElementById(`ttnEditInput_${cleanId}`);
-      const cleaned = input ? input.value.replace(/\D/g, '').slice(0, 14) : '';
-
-      try {
-        const targetObj = cloudMatch || localMatch || { id: cleanId, orderNumber: cleanId };
-        const savedDocId = await patchOrderInFirestore(targetObj, { ttn: cleaned }, cleanId);
-        syncOrderStateEverywhere(cleanId, { ttn: cleaned }, savedDocId);
-        lastTrackedSnapshot = { id: cleanId, status: targetObj.status || "", ttn: cleaned };
-        await searchOrderById(cleanId, { silent: true });
-        showToast(cleaned ? `ТТН ${cleaned} збережено` : `ТТН для #${cleanId} очищено`);
-      } catch (err) {
-        showToast("Помилка збереження ТТН: " + err.message);
-      }
+    function setCustomOrderTtn(orderId) {
+      const cleanId = String(orderId || '').replace(/^#/, '').toUpperCase();
+      const cleaned = document.getElementById(`ttnEditInput_${cleanId}`)?.value.replace(/\D/g, '').slice(0, 14) || '';
+      return mutateTrackedOrder(cleanId, { ttn: cleaned }, cleaned ? `ТТН ${cleaned} збережено` : `ТТН для #${cleanId} очищено`);
     }
 
     async function searchOrderById(query, options = {}) {
@@ -2876,7 +1896,6 @@
       const cleanTtn = rawQuery.replace(/\D/g, '');
       const input = document.getElementById('trackOrderInput');
       const resultBox = document.getElementById('trackResultBox');
-
       if (!resultBox) return;
 
       if (!cleanId) {
@@ -2886,32 +1905,20 @@
         return;
       }
 
-      if (input && !silent) {
-        input.value = cleanId.startsWith('DB-') ? `#${cleanId}` : rawQuery;
-      }
-
+      if (input && !silent) input.value = cleanId.startsWith('DB-') ? `#${cleanId}` : rawQuery;
       resultBox.classList.remove('hidden');
-      if (!silent) {
-        resultBox.innerHTML = `<p class="text-xs text-slate-400">Пошук замовлення...</p>`;
-      }
+      if (!silent) resultBox.innerHTML = `<p class="text-xs text-slate-400">Пошук замовлення...</p>`;
 
       let found = await queryOrderFromFirestore(cleanId, cleanTtn);
-
       if (!found) {
-        const combined = [
-          ...(Array.isArray(adminOrders) ? adminOrders : []),
-          ...(Array.isArray(orders) ? orders : [])
-        ];
-        const rawFound = combined.find(o => {
+        const rawFound = [...adminOrders, ...orders].find(o => {
           const idVal = String(o.orderNumber || o.id || '').toUpperCase();
           const ttnDigits = String(o.ttn || '').replace(/\D/g, '');
           return idVal === cleanId || (cleanTtn.length >= 6 && ttnDigits === cleanTtn);
         });
         found = normalizeTrackedOrder(rawFound);
       } else {
-        const localIdx = (Array.isArray(orders) ? orders : []).findIndex(
-          o => String(o.id || o.orderNumber || '').toUpperCase() === String(found.id || '').toUpperCase()
-        );
+        const localIdx = orders.findIndex(o => String(o.id || o.orderNumber || '').toUpperCase() === String(found.id || '').toUpperCase());
         if (localIdx !== -1) {
           orders[localIdx].status = found.status;
           orders[localIdx].ttn = found.ttn;
@@ -2934,19 +1941,13 @@
         }
       }
 
-      lastTrackedSnapshot = {
-        id: found.id,
-        status: found.status || "",
-        ttn: found.ttn || ""
-      };
+      lastTrackedSnapshot = { id: found.id, status: found.status || "", ttn: found.ttn || "" };
       startTrackAutoRefresh(found.id);
 
-      const hasTtn = Boolean(found.ttn && String(found.ttn).trim().length > 0);
+      const hasTtn = Boolean(found.ttn?.trim());
       const safeId = escapeHtml(found.id);
       const safeIdArg = JSON.stringify(String(found.id));
-      const safeStatus = escapeHtml(found.status);
       const safeTtn = escapeHtml(found.ttn || '');
-      const safeTtnArg = JSON.stringify(String(found.ttn || ''));
       const ownerActive = isOwnerModeActive();
       const statusLower = String(found.status || "").toLowerCase();
 
@@ -2964,57 +1965,36 @@
             <p class="text-[11px] text-slate-400">${escapeHtml(found.date || '')} • ${escapeHtml(found.fullAddress)}</p>
           </div>
           <div class="flex items-center gap-1.5">
-            <button type="button" onclick='searchOrderById(${safeIdArg}, { manualRefresh: true })' title="Оновити статус зараз" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-slate-300 hover:text-neonCyan font-semibold cursor-pointer">
-              Оновити
-            </button>
-            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 text-[11px] font-bold text-right">${safeStatus}</span>
+            <button type="button" onclick='searchOrderById(${safeIdArg}, { manualRefresh: true })' class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-slate-300 hover:text-neonCyan font-semibold cursor-pointer">Оновити</button>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 text-[11px] font-bold text-right">${escapeHtml(found.status)}</span>
           </div>
         </div>
-
         <div class="grid grid-cols-4 gap-1.5 pt-1 text-center">
-          ${steps.map(st => `
-            <div class="space-y-1">
-              <div class="h-1.5 rounded-full ${st.done ? 'bg-gradient-to-r from-neonCyan to-neonMagenta' : 'bg-white/10'}"></div>
-              <span class="block text-[10px] ${st.done ? 'text-white font-semibold' : 'text-slate-500'}">${st.label}</span>
-            </div>
-          `).join('')}
+          ${steps.map(st => `<div class="space-y-1"><div class="h-1.5 rounded-full ${st.done ? 'bg-gradient-to-r from-neonCyan to-neonMagenta' : 'bg-white/10'}"></div><span class="block text-[10px] ${st.done ? 'text-white font-semibold' : 'text-slate-500'}">${st.label}</span></div>`).join('')}
         </div>
-
         <div class="text-xs text-slate-300 space-y-1">
           <p><strong>Отримувач:</strong> ${escapeHtml(found.customer)}</p>
           ${found.phone ? `<p><strong>Телефон:</strong> <span class="font-mono">${escapeHtml(found.phone)}</span></p>` : ''}
           <p><strong>Оплата:</strong> ${escapeHtml(found.payment)}</p>
           <p><strong>Сума:</strong> <span class="text-white font-bold">${Number(found.total).toLocaleString('uk-UA')} ₴</span></p>
         </div>
-
         <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <div>
               <span class="text-[11px] text-slate-400 block">ТТН Нової Пошти:</span>
               <span class="font-mono font-bold ${hasTtn ? 'text-white' : 'text-amber-300'} text-sm">${hasTtn ? safeTtn : 'Очікує формування ТТН'}</span>
             </div>
-            ${hasTtn ? `
-              <button type="button" onclick='copyTrackingNumber(${safeTtnArg})' class="px-3 py-1.5 rounded-lg bg-neonCyan/15 text-neonCyan text-xs font-bold hover:bg-neonCyan/25 cursor-pointer">
-                Копіювати ТТН
-              </button>
-            ` : ''}
+            ${hasTtn ? `<button type="button" onclick='copyTextToClipboard(${JSON.stringify(String(found.ttn || ''))}, "ТТН скопійовано!")' class="px-3 py-1.5 rounded-lg bg-neonCyan/15 text-neonCyan text-xs font-bold hover:bg-neonCyan/25 cursor-pointer">Копіювати ТТН</button>` : ''}
           </div>
-          <p class="text-[11px] text-slate-400">
-            ${hasTtn
-              ? 'Натисніть «Копіювати ТТН» та вставте номер у пошук на сайті або в застосунку Нової Пошти.'
-              : 'ТТН з\'явиться тут після передачі посилки у відділення Нової Пошти.'}
-          </p>
+          <p class="text-[11px] text-slate-400">${hasTtn ? 'Натисніть «Копіювати ТТН» та вставте номер у пошук на сайті або в застосунку Нової Пошти.' : 'ТТН з\'явиться тут після передачі посилки у відділення Нової Пошти.'}</p>
         </div>
-
         <div class="pt-2 border-t border-white/10 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Керування замовленням</span>
             ${ownerActive
               ? `<button type="button" onclick='lockOwnerMode(${safeIdArg})' class="text-[11px] text-slate-400 hover:text-neonMagenta underline cursor-pointer">Вийти з режиму власника</button>`
-              : `<button type="button" onclick='unlockOwnerModeFromModal(${safeIdArg})' class="text-[11px] text-neonCyan hover:underline font-semibold cursor-pointer">Увійти як власник</button>`
-            }
+              : `<button type="button" onclick='unlockOwnerModeFromModal(${safeIdArg})' class="text-[11px] text-neonCyan hover:underline font-semibold cursor-pointer">Увійти як власник</button>`}
           </div>
-
           ${ownerActive ? `
             <div class="flex flex-wrap gap-1.5">
               <button type="button" onclick='updateOrderStatus(${safeIdArg}, "Прийнято в обробку")' class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-[11px] text-slate-200 font-semibold cursor-pointer">Прийнято</button>
@@ -3023,30 +2003,15 @@
               <button type="button" onclick='updateOrderStatus(${safeIdArg}, "Доставлено клієнту")' class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-[11px] text-emerald-400 font-bold cursor-pointer">Доставлено</button>
             </div>
             <div class="flex items-center gap-1.5 pt-1">
-              <input
-                type="text"
-                id="ttnEditInput_${safeId}"
-                value="${safeTtn}"
-                placeholder="Введіть ТТН (14 цифр)..."
-                maxlength="14"
-                class="flex-1 bg-darkCard border border-darkBorder focus:border-neonCyan rounded-lg px-2.5 py-1.5 text-xs font-mono text-white outline-none"
-              >
-              <button type="button" onclick='setCustomOrderTtn(${safeIdArg})' class="px-2.5 py-1.5 rounded-lg bg-neonCyan text-darkBg text-[11px] font-bold hover:opacity-90 cursor-pointer">
-                Зберегти ТТН
-              </button>
-              <button type="button" onclick='resetOrderTtn(${safeIdArg})' class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-[11px] text-slate-300 font-semibold cursor-pointer">
-                Скинути ТТН
-              </button>
+              <input type="text" id="ttnEditInput_${safeId}" value="${safeTtn}" placeholder="Введіть ТТН (14 цифр)..." maxlength="14" class="flex-1 bg-darkCard border border-darkBorder focus:border-neonCyan rounded-lg px-2.5 py-1.5 text-xs font-mono text-white outline-none">
+              <button type="button" onclick='setCustomOrderTtn(${safeIdArg})' class="px-2.5 py-1.5 rounded-lg bg-neonCyan text-darkBg text-[11px] font-bold hover:opacity-90 cursor-pointer">Зберегти ТТН</button>
+              <button type="button" onclick='resetOrderTtn(${safeIdArg})' class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-[11px] text-slate-300 font-semibold cursor-pointer">Скинути ТТН</button>
             </div>
-          ` : `
-            <p class="text-[11px] text-slate-500">Зміна статусу та ТТН доступна лише після входу в акаунт власника.</p>
-          `}
+          ` : `<p class="text-[11px] text-slate-500">Зміна статусу та ТТН доступна лише після входу в акаунт власника.</p>`}
         </div>
       `;
 
-      if (manualRefresh) {
-        showToast(`Статус #${found.id} актуальний`);
-      }
+      if (manualRefresh) showToast(`Статус #${found.id} актуальний`);
       if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
@@ -3054,14 +2019,12 @@
       const contents = document.querySelectorAll('.faq-content');
       const icons = document.querySelectorAll('.faq-icon');
       if (!contents[index]) return;
-
       const isHidden = contents[index].classList.contains('hidden');
       contents.forEach(el => el.classList.add('hidden'));
       icons.forEach(ic => ic.classList.remove('rotate-180'));
-
       if (isHidden) {
         contents[index].classList.remove('hidden');
-        if (icons[index]) icons[index].classList.add('rotate-180');
+        icons[index]?.classList.add('rotate-180');
       }
     }
 
@@ -3069,11 +2032,9 @@
       const toast = document.getElementById('toast');
       const msgEl = document.getElementById('toastMessage');
       if (!toast || !msgEl) return;
-
       msgEl.textContent = message;
       toast.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
       toast.classList.add('opacity-100', 'translate-y-0');
-
       clearTimeout(window.toastTimeout);
       window.toastTimeout = setTimeout(() => {
         toast.classList.remove('opacity-100', 'translate-y-0');
@@ -3081,46 +2042,23 @@
       }, 2800);
     }
 
-    let editingCustomProductId = null;
-    let adminUploadedImages = [];
-
-    const OWNER_EMAIL = "misamikitcak45@gmail.com";
-    const FIREBASE_WEB_API_KEY = "AIzaSyD46G_A0F4N_7v-Z-9Y-8X-7W-6V-5U-4T-3S-2R".slice(0, 39);
-    const FIREBASE_PROJECT_ID = "dailybox-shop";
-    const FIRESTORE_PRODUCTS_URL = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/products`;
-    const FIRESTORE_ORDERS_URL = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/orders`;
-    const FIREBASE_AUTH_SESSION_KEY = "dailybox_owner_auth_session_v1";
-
-    let adminOrders = [];
-    let isLoadingAdminOrders = false;
-
-    function getSavedAuthSession() {
-      return safeJsonParse(FIREBASE_AUTH_SESSION_KEY, null);
-    }
-
+    // Firebase Auth & Firestore
     function saveAuthSession(authData) {
-      if (!authData || !authData.idToken) return;
-      const expiresInSec = Number(authData.expiresIn || 3600);
+      if (!authData?.idToken) return;
       const session = {
         idToken: authData.idToken,
         refreshToken: authData.refreshToken || "",
         email: authData.email || OWNER_EMAIL,
-        expiresAt: Date.now() + Math.max(60, expiresInSec - 60) * 1000
+        expiresAt: Date.now() + Math.max(60, Number(authData.expiresIn || 3600) - 60) * 1000
       };
-      try {
-        localStorage.setItem(FIREBASE_AUTH_SESSION_KEY, JSON.stringify(session));
-      } catch (_) {}
+      try { localStorage.setItem(FIREBASE_AUTH_SESSION_KEY, JSON.stringify(session)); } catch (_) {}
     }
 
     async function signInOwnerWithPassword(password) {
       const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FIREBASE_WEB_API_KEY}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: OWNER_EMAIL,
-          password: password,
-          returnSecureToken: true
-        })
+        body: JSON.stringify({ email: OWNER_EMAIL, password, returnSecureToken: true })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.idToken) {
@@ -3140,48 +2078,31 @@
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.id_token) return null;
-      saveAuthSession({
-        idToken: data.id_token,
-        refreshToken: data.refresh_token || refreshToken,
-        expiresIn: data.expires_in || 3600,
-        email: OWNER_EMAIL
-      });
+      saveAuthSession({ idToken: data.id_token, refreshToken: data.refresh_token || refreshToken, expiresIn: data.expires_in || 3600, email: OWNER_EMAIL });
       return data.id_token;
     }
 
     async function getValidOwnerIdToken(interactiveIfNeeded = true) {
-      const session = getSavedAuthSession();
-      if (session?.idToken && session?.expiresAt && Date.now() < session.expiresAt) {
-        return session.idToken;
-      }
+      const session = safeJsonParse(FIREBASE_AUTH_SESSION_KEY, null);
+      if (session?.idToken && session?.expiresAt && Date.now() < session.expiresAt) return session.idToken;
       if (session?.refreshToken) {
         const refreshed = await refreshOwnerIdToken(session.refreshToken);
         if (refreshed) return refreshed;
       }
-      if (!interactiveIfNeeded) {
-        throw new Error("Потрібен вхід у кабінет власника");
-      }
+      if (!interactiveIfNeeded) throw new Error("Потрібен вхід у кабінет власника");
       const password = window.prompt(`Введіть пароль для входу в кабінет власника (${OWNER_EMAIL}):`);
-      if (password === null || !String(password).trim()) {
-        throw new Error("Вхід скасовано");
-      }
+      if (password === null || !String(password).trim()) throw new Error("Вхід скасовано");
       return await signInOwnerWithPassword(String(password).trim());
     }
 
     function toFirestoreValue(val) {
       if (val === null || val === undefined) return { nullValue: null };
       if (typeof val === "boolean") return { booleanValue: val };
-      if (typeof val === "number") {
-        return Number.isInteger(val) ? { integerValue: String(val) } : { doubleValue: val };
-      }
-      if (Array.isArray(val)) {
-        return { arrayValue: { values: val.map(toFirestoreValue) } };
-      }
+      if (typeof val === "number") return Number.isInteger(val) ? { integerValue: String(val) } : { doubleValue: val };
+      if (Array.isArray(val)) return { arrayValue: { values: val.map(toFirestoreValue) } };
       if (typeof val === "object") {
         const fields = {};
-        Object.entries(val).forEach(([k, v]) => {
-          if (v !== undefined) fields[k] = toFirestoreValue(v);
-        });
+        Object.entries(val).forEach(([k, v]) => { if (v !== undefined) fields[k] = toFirestoreValue(v); });
         return { mapValue: { fields } };
       }
       return { stringValue: String(val) };
@@ -3194,37 +2115,31 @@
       if ("doubleValue" in fsVal) return Number(fsVal.doubleValue);
       if ("booleanValue" in fsVal) return Boolean(fsVal.booleanValue);
       if ("nullValue" in fsVal) return null;
-      if ("arrayValue" in fsVal) {
-        return (fsVal.arrayValue?.values || []).map(fromFirestoreValue);
-      }
+      if ("arrayValue" in fsVal) return (fsVal.arrayValue?.values || []).map(fromFirestoreValue);
       if ("mapValue" in fsVal) {
         const obj = {};
-        Object.entries(fsVal.mapValue?.fields || {}).forEach(([k, v]) => {
-          obj[k] = fromFirestoreValue(v);
-        });
+        Object.entries(fsVal.mapValue?.fields || {}).forEach(([k, v]) => { obj[k] = fromFirestoreValue(v); });
         return obj;
       }
       return null;
     }
 
     function firestoreDocToProduct(doc) {
-      if (!doc || !doc.fields) return null;
+      if (!doc?.fields) return null;
       const f = doc.fields;
       const docId = doc.name ? doc.name.split("/").pop() : "";
       const rawId = fromFirestoreValue(f.id);
       const parsedId = Number.isFinite(Number(rawId)) && String(rawId).trim() !== "" ? Number(rawId) : (docId || Date.now());
-      const variants = fromFirestoreValue(f.variants) || [];
       const gallery = fromFirestoreValue(f.gallery) || [];
-      const variantImagesRaw = fromFirestoreValue(f.variantImages);
-      const variantImages = variantImagesRaw && typeof variantImagesRaw === "object" ? variantImagesRaw : {};
+      const cat = String(fromFirestoreValue(f.category) || "home");
 
       return {
         id: parsedId,
         firestoreId: docId || String(parsedId),
         isCustom: true,
         title: String(fromFirestoreValue(f.title) || "Товар"),
-        category: String(fromFirestoreValue(f.category) || "home"),
-        categoryLabel: String(fromFirestoreValue(f.categoryLabel) || getCategoryLabel(fromFirestoreValue(f.category) || "home")),
+        category: cat,
+        categoryLabel: String(fromFirestoreValue(f.categoryLabel) || getCategoryLabel(cat)),
         isHit: Boolean(fromFirestoreValue(f.isHit)),
         dropPrice: Number(fromFirestoreValue(f.dropPrice) || 0),
         price: Number(fromFirestoreValue(f.price) || 0),
@@ -3237,15 +2152,15 @@
         description: String(fromFirestoreValue(f.description) || ""),
         specs: Array.isArray(fromFirestoreValue(f.specs)) ? fromFirestoreValue(f.specs) : ["Відправка по Україні", "Оплата при отриманні"],
         variantsLabel: String(fromFirestoreValue(f.variantsLabel) || "Варіант"),
-        variants: Array.isArray(variants) ? variants : [],
-        variantImages,
+        variants: Array.isArray(fromFirestoreValue(f.variants)) ? fromFirestoreValue(f.variants) : [],
+        variantImages: (typeof fromFirestoreValue(f.variantImages) === "object" && fromFirestoreValue(f.variantImages)) || {},
         reviews: Array.isArray(fromFirestoreValue(f.reviews)) ? fromFirestoreValue(f.reviews) : [],
         createdAt: Number(fromFirestoreValue(f.createdAt) || 0)
       };
     }
 
     function firestoreDocToOrder(doc) {
-      if (!doc || !doc.fields) return null;
+      if (!doc?.fields) return null;
       const f = doc.fields;
       const docId = doc.name ? doc.name.split("/").pop() : "";
       const items = fromFirestoreValue(f.items);
@@ -3273,12 +2188,7 @@
     }
 
     function rebuildProductsCatalog() {
-      const normalizedCustom = (Array.isArray(customProducts) ? customProducts : []).map(item => ({
-        ...item,
-        isCustom: true,
-        image: sanitizeUrl(item.image)
-      }));
-      products = [...normalizedCustom, ...defaultProducts];
+      products = [...(Array.isArray(customProducts) ? customProducts : []).map(item => ({ ...item, isCustom: true, image: sanitizeUrl(item.image) })), ...defaultProducts];
     }
 
     async function loadProductsFromFirestore() {
@@ -3286,67 +2196,49 @@
         const res = await fetch(`${FIRESTORE_PRODUCTS_URL}?pageSize=100`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        const docs = Array.isArray(data.documents) ? data.documents : [];
-        const cloudProducts = docs
-          .map(firestoreDocToProduct)
-          .filter(Boolean)
-          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-
-        customProducts = cloudProducts;
+        customProducts = (Array.isArray(data.documents) ? data.documents : []).map(firestoreDocToProduct).filter(Boolean).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         saveState();
-        rebuildProductsCatalog();
-        renderProducts();
-        updateAdminCounters();
       } catch (err) {
         console.warn("Firestore products load fallback to local cache:", err);
-        rebuildProductsCatalog();
-        renderProducts();
-        updateAdminCounters();
       }
+      rebuildProductsCatalog();
+      renderProducts();
+      updateAdminCounters();
     }
 
     async function upsertProductInFirestore(productData, existingFirestoreId = null) {
       const token = await getValidOwnerIdToken(true);
       const docId = existingFirestoreId || String(productData.firestoreId || `prod_${productData.id}`);
-      const url = `${FIRESTORE_PRODUCTS_URL}/${encodeURIComponent(docId)}`;
+      const fields = {};
+      Object.entries({
+        id: productData.id,
+        title: productData.title,
+        category: productData.category,
+        categoryLabel: productData.categoryLabel,
+        isHit: Boolean(productData.isHit),
+        dropPrice: Number(productData.dropPrice || 0),
+        price: Number(productData.price || 0),
+        oldPrice: productData.oldPrice ? Number(productData.oldPrice) : null,
+        badge: productData.badge || "НОВИНКА",
+        rating: Number(productData.rating || 5.0),
+        reviewsCount: Number(productData.reviewsCount || 1),
+        image: sanitizeUrl(productData.image),
+        gallery: Array.isArray(productData.gallery) ? productData.gallery.map(u => sanitizeUrl(u)) : [],
+        description: productData.description || "",
+        specs: Array.isArray(productData.specs) ? productData.specs : [],
+        variantsLabel: productData.variantsLabel || "Варіант",
+        variants: Array.isArray(productData.variants) ? productData.variants : [],
+        variantImages: productData.variantImages || {},
+        reviews: Array.isArray(productData.reviews) ? productData.reviews : [],
+        createdAt: Number(productData.createdAt || Date.now())
+      }).forEach(([k, v]) => { fields[k] = toFirestoreValue(v); });
 
-      const res = await fetch(url, {
+      const res = await fetch(`${FIRESTORE_PRODUCTS_URL}/${encodeURIComponent(docId)}`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          fields: {
-            id: toFirestoreValue(productData.id),
-            title: toFirestoreValue(productData.title),
-            category: toFirestoreValue(productData.category),
-            categoryLabel: toFirestoreValue(productData.categoryLabel),
-            isHit: toFirestoreValue(Boolean(productData.isHit)),
-            dropPrice: toFirestoreValue(Number(productData.dropPrice || 0)),
-            price: toFirestoreValue(Number(productData.price || 0)),
-            oldPrice: toFirestoreValue(productData.oldPrice ? Number(productData.oldPrice) : null),
-            badge: toFirestoreValue(productData.badge || "НОВИНКА"),
-            rating: toFirestoreValue(Number(productData.rating || 5.0)),
-            reviewsCount: toFirestoreValue(Number(productData.reviewsCount || 1)),
-            image: toFirestoreValue(sanitizeUrl(productData.image)),
-            gallery: toFirestoreValue(Array.isArray(productData.gallery) ? productData.gallery.map(u => sanitizeUrl(u)) : []),
-            description: toFirestoreValue(productData.description || ""),
-            specs: toFirestoreValue(Array.isArray(productData.specs) ? productData.specs : []),
-            variantsLabel: toFirestoreValue(productData.variantsLabel || "Варіант"),
-            variants: toFirestoreValue(Array.isArray(productData.variants) ? productData.variants : []),
-            variantImages: toFirestoreValue(productData.variantImages || {}),
-            reviews: toFirestoreValue(Array.isArray(productData.reviews) ? productData.reviews : []),
-            createdAt: toFirestoreValue(Number(productData.createdAt || Date.now()))
-          }
-        })
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        body: JSON.stringify({ fields })
       });
-
-      if (!res.ok) {
-        const errBody = await res.json().catch(() => ({}));
-        throw new Error(errBody?.error?.message || `Помилка збереження у Firestore (${res.status})`);
-      }
-
+      if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error?.message || `Помилка збереження (${res.status})`);
       return { ...productData, firestoreId: docId, isCustom: true };
     }
 
@@ -3355,81 +2247,55 @@
       const token = await getValidOwnerIdToken(true);
       const res = await fetch(`${FIRESTORE_PRODUCTS_URL}/${encodeURIComponent(firestoreId)}`, {
         method: "DELETE",
-        headers: {
-          "Authorization": `Bearer ${token}`
-        }
+        headers: { "Authorization": `Bearer ${token}` }
       });
-      if (!res.ok && res.status !== 404) {
-        const errBody = await res.json().catch(() => ({}));
-        throw new Error(errBody?.error?.message || `Помилка видалення у Firestore (${res.status})`);
-      }
+      if (!res.ok && res.status !== 404) throw new Error((await res.json().catch(() => ({})))?.error?.message || `Помилка видалення (${res.status})`);
     }
 
     async function submitOrderToFirestore(orderPayload) {
+      const fields = {};
+      Object.entries({
+        orderNumber: orderPayload.orderNumber || "",
+        customerName: orderPayload.customerName || "",
+        customerPhone: orderPayload.customerPhone || "",
+        city: orderPayload.city || "",
+        branch: orderPayload.branch || "",
+        cityOrBranch: orderPayload.cityOrBranch || "",
+        payment: orderPayload.payment || "Оплата при отриманні",
+        subtotal: Number(orderPayload.subtotal || orderPayload.total || 0),
+        discount: Number(orderPayload.discount || 0),
+        promoCode: orderPayload.promoCode || "",
+        promoPercent: Number(orderPayload.promoPercent || 0),
+        total: Number(orderPayload.total || 0),
+        status: orderPayload.status || "Нове замовлення",
+        ttn: orderPayload.ttn || "",
+        items: Array.isArray(orderPayload.items) ? orderPayload.items : [],
+        source: orderPayload.source || "cart",
+        createdAt: Number(orderPayload.createdAt || Date.now())
+      }).forEach(([k, v]) => { fields[k] = toFirestoreValue(v); });
+
       const res = await fetch(FIRESTORE_ORDERS_URL, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          fields: {
-            orderNumber: toFirestoreValue(orderPayload.orderNumber || ""),
-            customerName: toFirestoreValue(orderPayload.customerName || ""),
-            customerPhone: toFirestoreValue(orderPayload.customerPhone || ""),
-            city: toFirestoreValue(orderPayload.city || ""),
-            branch: toFirestoreValue(orderPayload.branch || ""),
-            cityOrBranch: toFirestoreValue(orderPayload.cityOrBranch || ""),
-            payment: toFirestoreValue(orderPayload.payment || "Оплата при отриманні"),
-            subtotal: toFirestoreValue(Number(orderPayload.subtotal || orderPayload.total || 0)),
-            discount: toFirestoreValue(Number(orderPayload.discount || 0)),
-            promoCode: toFirestoreValue(orderPayload.promoCode || ""),
-            promoPercent: toFirestoreValue(Number(orderPayload.promoPercent || 0)),
-            total: toFirestoreValue(Number(orderPayload.total || 0)),
-            status: toFirestoreValue(orderPayload.status || "Нове замовлення"),
-            ttn: toFirestoreValue(orderPayload.ttn || ""),
-            items: toFirestoreValue(Array.isArray(orderPayload.items) ? orderPayload.items : []),
-            source: toFirestoreValue(orderPayload.source || "cart"),
-            createdAt: toFirestoreValue(Number(orderPayload.createdAt || Date.now()))
-          }
-        })
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fields })
       });
-
-      if (!res.ok) {
-        const errBody = await res.json().catch(() => ({}));
-        throw new Error(errBody?.error?.message || `Помилка запису замовлення (${res.status})`);
-      }
-
+      if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error?.message || `Помилка запису замовлення (${res.status})`);
       const createdDoc = await res.json().catch(() => ({}));
-      const docId = createdDoc?.name ? createdDoc.name.split("/").pop() : null;
-      return { ...orderPayload, firestoreId: docId };
+      return { ...orderPayload, firestoreId: createdDoc?.name ? createdDoc.name.split("/").pop() : null };
     }
 
     async function loadOrdersFromFirestore() {
       if (isLoadingAdminOrders) return;
       isLoadingAdminOrders = true;
       const listEl = document.getElementById("adminOrdersList");
-      if (listEl) {
-        listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Завантаження замовлень із Firestore...</p>`;
-      }
+      if (listEl) listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Завантаження замовлень із Firestore...</p>`;
 
       try {
         const token = await getValidOwnerIdToken(true);
-        const res = await fetch(`${FIRESTORE_ORDERS_URL}?pageSize=100`, {
-          headers: {
-            "Authorization": `Bearer ${token}`
-          }
-        });
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => ({}));
-          throw new Error(errBody?.error?.message || `HTTP ${res.status}`);
-        }
+        const res = await fetch(`${FIRESTORE_ORDERS_URL}?pageSize=100`, { headers: { "Authorization": `Bearer ${token}` } });
+        if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error?.message || `HTTP ${res.status}`);
         const data = await res.json();
-        const docs = Array.isArray(data.documents) ? data.documents : [];
-        adminOrders = docs
-          .map(firestoreDocToOrder)
-          .filter(Boolean)
-          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-
+        adminOrders = (Array.isArray(data.documents) ? data.documents : []).map(firestoreDocToOrder).filter(Boolean).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         updateAdminCounters();
         renderAdminOrdersList();
       } catch (err) {
@@ -3438,9 +2304,7 @@
             <div class="p-4 rounded-2xl bg-neonMagenta/10 border border-neonMagenta/30 text-xs text-slate-200 space-y-2">
               <p class="font-bold text-neonMagenta">Не вдалося завантажити замовлення</p>
               <p class="text-slate-400">${escapeHtml(err.message)}</p>
-              <button type="button" onclick="refreshAdminOrders()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-white font-bold cursor-pointer">
-                Спробувати ще раз
-              </button>
+              <button type="button" onclick="loadOrdersFromFirestore()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-white font-bold cursor-pointer">Спробувати ще раз</button>
             </div>
           `;
         }
@@ -3452,19 +2316,14 @@
     function renderAdminOrdersList() {
       const listEl = document.getElementById("adminOrdersList");
       if (!listEl) return;
-
-      if (!Array.isArray(adminOrders) || adminOrders.length === 0) {
+      if (!adminOrders.length) {
         listEl.innerHTML = `<p class="text-sm text-slate-400 text-center py-6">Замовлень у базі поки немає.</p>`;
         return;
       }
-
       listEl.innerHTML = adminOrders.map(ord => {
         const dateStr = ord.createdAt ? new Date(ord.createdAt).toLocaleString("uk-UA") : "—";
         const addressStr = ord.cityOrBranch || [ord.city, ord.branch].filter(Boolean).join(", ") || "—";
-        const itemsSummary = (ord.items || [])
-          .map(it => `${escapeHtml(it.title || "Товар")}${it.variant ? ` (${escapeHtml(it.variant)})` : ""} × ${Number(it.qty || 1)}`)
-          .join(", ");
-
+        const itemsSummary = (ord.items || []).map(it => `${escapeHtml(it.title || "Товар")}${it.variant ? ` (${escapeHtml(it.variant)})` : ""} × ${Number(it.qty || 1)}`).join(", ");
         return `
           <div class="p-4 rounded-2xl bg-darkBg/90 border border-white/10 space-y-2 text-xs">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
@@ -3472,9 +2331,7 @@
                 <span class="font-mono font-bold text-neonCyan">#${escapeHtml(ord.orderNumber || ord.id)}</span>
                 <span class="text-slate-400">${escapeHtml(dateStr)}</span>
               </div>
-              <span class="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-400 font-bold">
-                ${escapeHtml(ord.status || "Нове замовлення")}
-              </span>
+              <span class="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-400 font-bold">${escapeHtml(ord.status || "Нове замовлення")}</span>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-slate-300">
               <p><strong class="text-slate-400">Клієнт:</strong> ${escapeHtml(ord.customer)}</p>
@@ -3492,15 +2349,11 @@
       }).join("");
     }
 
-    function refreshAdminOrders() {
-      loadOrdersFromFirestore();
-    }
-
     function updateAdminCounters() {
-      const customCountEl = document.getElementById("adminCustomCount");
-      const ordersCountEl = document.getElementById("adminOrdersCount");
-      if (customCountEl) customCountEl.textContent = String((customProducts || []).length);
-      if (ordersCountEl) ordersCountEl.textContent = String((adminOrders || []).length);
+      const cEl = document.getElementById("adminCustomCount");
+      const oEl = document.getElementById("adminOrdersCount");
+      if (cEl) cEl.textContent = String(customProducts.length);
+      if (oEl) oEl.textContent = String(adminOrders.length);
     }
 
     async function openAdminModal() {
@@ -3510,7 +2363,6 @@
         showToast("Вхід у кабінет скасовано: " + err.message);
         return;
       }
-
       const modal = document.getElementById('adminModal');
       if (!modal) return;
       modal.classList.remove('hidden');
@@ -3525,40 +2377,23 @@
 
     function closeAdminModal() {
       const modal = document.getElementById('adminModal');
-      if (!modal) return;
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      modal?.classList.add('hidden');
+      modal?.classList.remove('flex');
     }
 
     function switchAdminTab(tabName) {
-      const tabs = ['add', 'edit', 'orders', 'export'];
-      tabs.forEach(t => {
+      ['add', 'edit', 'orders', 'export'].forEach(t => {
         const btn = document.getElementById(`tab-${t}`);
-        if (!btn) return;
-        if (t === tabName) {
-          btn.className = "px-3.5 py-2 rounded-xl text-xs font-bold bg-neonCyan/20 text-neonCyan transition-colors cursor-pointer";
-        } else {
-          btn.className = "px-3.5 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/5 transition-colors cursor-pointer";
-        }
+        if (btn) btn.className = t === tabName ? "px-3.5 py-2 rounded-xl text-xs font-bold bg-neonCyan/20 text-neonCyan transition-colors cursor-pointer" : "px-3.5 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-white/5 transition-colors cursor-pointer";
       });
+      document.getElementById('adminAddProductForm')?.classList.toggle('hidden', tabName !== 'add');
+      document.getElementById('adminEditTabPane')?.classList.toggle('hidden', tabName !== 'edit');
+      document.getElementById('adminOrdersTabPane')?.classList.toggle('hidden', tabName !== 'orders');
+      document.getElementById('adminExportTabPane')?.classList.toggle('hidden', tabName !== 'export');
 
-      const formEl = document.getElementById('adminAddProductForm');
-      const editPane = document.getElementById('adminEditTabPane');
-      const ordersPane = document.getElementById('adminOrdersTabPane');
-      const exportPane = document.getElementById('adminExportTabPane');
-
-      if (formEl) formEl.classList.toggle('hidden', tabName !== 'add');
-      if (editPane) editPane.classList.toggle('hidden', tabName !== 'edit');
-      if (ordersPane) ordersPane.classList.toggle('hidden', tabName !== 'orders');
-      if (exportPane) exportPane.classList.toggle('hidden', tabName !== 'export');
-
-      if (tabName === 'edit') {
-        renderAdminProductsList();
-      } else if (tabName === 'orders') {
-        loadOrdersFromFirestore();
-      } else if (tabName === 'export') {
-        exportAdminCatalogAsJson('custom');
-      }
+      if (tabName === 'edit') renderAdminProductsList();
+      else if (tabName === 'orders') loadOrdersFromFirestore();
+      else if (tabName === 'export') exportAdminCatalogAsJson('custom');
     }
 
     function calculateAdminMargin() {
@@ -3566,17 +2401,10 @@
       const sellPrice = Number(document.getElementById('adminSellPrice')?.value) || 0;
       const previewEl = document.getElementById('adminMarginPreview');
       if (!previewEl) return;
-
       const profit = sellPrice - dropPrice;
       const marginPct = sellPrice > 0 ? Math.round((profit / sellPrice) * 100) : 0;
-
-      if (profit >= 0) {
-        previewEl.className = "font-black text-base text-emerald-400";
-        previewEl.textContent = `+${profit.toLocaleString('uk-UA')} ₴ (${marginPct}% маржі)`;
-      } else {
-        previewEl.className = "font-black text-base text-neonMagenta";
-        previewEl.textContent = `${profit.toLocaleString('uk-UA')} ₴ (${marginPct}% маржі)`;
-      }
+      previewEl.className = profit >= 0 ? "font-black text-base text-emerald-400" : "font-black text-base text-neonMagenta";
+      previewEl.textContent = `${profit >= 0 ? '+' : ''}${profit.toLocaleString('uk-UA')} ₴ (${marginPct}% маржі)`;
     }
 
     function compressImageFileToDataUrl(file, maxWidth = 900, quality = 0.78) {
@@ -3589,8 +2417,7 @@
             const canvas = document.createElement('canvas');
             canvas.width = Math.max(1, Math.round(img.width * scale));
             canvas.height = Math.max(1, Math.round(img.height * scale));
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
             resolve(canvas.toDataURL('image/jpeg', quality));
           };
           img.onerror = reject;
@@ -3602,19 +2429,11 @@
     }
 
     async function handleAdminFilesSelect(inputEl) {
-      if (!inputEl || !inputEl.files || inputEl.files.length === 0) return;
-      const files = Array.from(inputEl.files).slice(0, 4);
-
-      for (const file of files) {
+      if (!inputEl?.files?.length) return;
+      for (const file of Array.from(inputEl.files).slice(0, 4)) {
         if (adminUploadedImages.length >= 4) break;
-        try {
-          const dataUrl = await compressImageFileToDataUrl(file);
-          adminUploadedImages.push(dataUrl);
-        } catch (err) {
-          console.warn("Помилка обробки файлу:", err);
-        }
+        try { adminUploadedImages.push(await compressImageFileToDataUrl(file)); } catch (_) {}
       }
-
       inputEl.value = '';
       renderAdminThumbnails();
     }
@@ -3627,53 +2446,29 @@
     function renderAdminThumbnails() {
       const container = document.getElementById('adminThumbPreviewContainer');
       if (!container) return;
-
-      if (adminUploadedImages.length === 0) {
-        container.innerHTML = '';
-        return;
-      }
-
       container.innerHTML = adminUploadedImages.map((src, idx) => `
         <div class="relative w-16 h-16 rounded-xl overflow-hidden border border-white/15 bg-darkBg group">
           <img src="${escapeHtml(sanitizeUrl(src))}" alt="Фото ${idx + 1}" class="w-full h-full object-cover">
-          <button type="button" onclick="removeAdminUploadedThumb(${idx})"
-            class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/80 text-white text-[10px] flex items-center justify-center hover:bg-neonMagenta cursor-pointer">
-            ✕
-          </button>
+          <button type="button" onclick="removeAdminUploadedThumb(${idx})" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/80 text-white text-[10px] flex items-center justify-center hover:bg-neonMagenta cursor-pointer">✕</button>
         </div>
       `).join('');
     }
 
     function getCategoryLabel(cat) {
-      const labels = {
-        electronics: "Електроніка та гаджети",
-        clothing: "Одяг та стиль",
-        home: "Товари для дому"
-      };
-      return labels[cat] || "Каталог DailyBox";
+      return { electronics: "Електроніка та гаджети", clothing: "Одяг та стиль", home: "Товари для дому" }[cat] || "Каталог DailyBox";
     }
 
     function resetAdminFormState() {
       editingCustomProductId = null;
       adminUploadedImages = [];
-
-      const form = document.getElementById('adminAddProductForm');
-      if (form) form.reset();
-
-      const dropEl = document.getElementById('adminDropPrice');
-      const sellEl = document.getElementById('adminSellPrice');
-      const oldEl = document.getElementById('adminOldPrice');
-      const isHitEl = document.getElementById('adminIsHit');
-      const cancelBtn = document.getElementById('adminCancelEditBtn');
+      document.getElementById('adminAddProductForm')?.reset();
+      document.getElementById('adminDropPrice').value = "650";
+      document.getElementById('adminSellPrice').value = "1150";
+      document.getElementById('adminOldPrice').value = "1590";
+      document.getElementById('adminIsHit').checked = true;
+      document.getElementById('adminCancelEditBtn')?.classList.add('hidden');
       const submitBtn = document.getElementById('adminSubmitBtn');
-
-      if (dropEl) dropEl.value = "650";
-      if (sellEl) sellEl.value = "1150";
-      if (oldEl) oldEl.value = "1590";
-      if (isHitEl) isHitEl.checked = true;
-      if (cancelBtn) cancelBtn.classList.add('hidden');
       if (submitBtn) submitBtn.textContent = "Опублікувати товар на сайті";
-
       renderAdminThumbnails();
       calculateAdminMargin();
     }
@@ -3683,12 +2478,11 @@
       if (!target) return;
 
       editingCustomProductId = target.firestoreId || target.id;
-      adminUploadedImages = Array.isArray(target.gallery) && target.gallery.length > 0
+      adminUploadedImages = Array.isArray(target.gallery) && target.gallery.length
         ? target.gallery.filter(src => String(src).startsWith('data:image/'))
         : (String(target.image || '').startsWith('data:image/') ? [target.image] : []);
 
       switchAdminTab('add');
-
       document.getElementById('adminTitle').value = target.title || '';
       document.getElementById('adminCategory').value = target.category || 'home';
       document.getElementById('adminDropPrice').value = target.dropPrice || Math.max(1, Math.round((target.price || 500) * 0.6));
@@ -3700,9 +2494,9 @@
       document.getElementById('adminDesc').value = target.description || '';
       document.getElementById('adminIsHit').checked = Boolean(target.isHit);
 
-      document.getElementById('adminCancelEditBtn').classList.remove('hidden');
-      document.getElementById('adminSubmitBtn').textContent = "Зберегти зміни товару";
-
+      document.getElementById('adminCancelEditBtn')?.classList.remove('hidden');
+      const submitBtn = document.getElementById('adminSubmitBtn');
+      if (submitBtn) submitBtn.textContent = "Зберегти зміни товару";
       renderAdminThumbnails();
       calculateAdminMargin();
     }
@@ -3710,45 +2504,32 @@
     async function deleteCustomProduct(prodId) {
       const idx = customProducts.findIndex(p => String(p.firestoreId || p.id) === String(prodId));
       if (idx === -1) return;
-
-      const removed = customProducts[idx];
       try {
-        if (removed.firestoreId) {
-          await deleteProductFromFirestore(removed.firestoreId);
-        }
+        if (customProducts[idx].firestoreId) await deleteProductFromFirestore(customProducts[idx].firestoreId);
       } catch (err) {
         showToast("Помилка видалення з Firestore: " + err.message);
         return;
       }
-
       customProducts.splice(idx, 1);
       saveState();
       rebuildProductsCatalog();
       renderProducts();
       renderAdminProductsList();
       updateAdminCounters();
-      if (String(editingCustomProductId) === String(prodId)) {
-        resetAdminFormState();
-      }
+      if (String(editingCustomProductId) === String(prodId)) resetAdminFormState();
       showToast("Товар видалено з каталогу та Firestore");
     }
 
     async function resetCustomProducts() {
-      if (!customProducts.length) {
-        showToast("Доданих товарів немає");
-        return;
-      }
+      if (!customProducts.length) { showToast("Доданих товарів немає"); return; }
       try {
         for (const item of customProducts) {
-          if (item.firestoreId) {
-            await deleteProductFromFirestore(item.firestoreId);
-          }
+          if (item.firestoreId) await deleteProductFromFirestore(item.firestoreId);
         }
       } catch (err) {
         showToast("Помилка очищення у Firestore: " + err.message);
         return;
       }
-
       customProducts = [];
       saveState();
       rebuildProductsCatalog();
@@ -3762,12 +2543,10 @@
     function renderAdminProductsList() {
       const container = document.getElementById('adminProductsList');
       if (!container) return;
-
       if (!customProducts.length) {
         container.innerHTML = `<p class="text-sm text-slate-400 text-center py-6">Ви ще не додали власних товарів.</p>`;
         return;
       }
-
       container.innerHTML = customProducts.map(p => {
         const profit = Number(p.price) - Number(p.dropPrice || 0);
         const safeIdArg = JSON.stringify(String(p.firestoreId || p.id));
@@ -3777,19 +2556,12 @@
               <img src="${escapeHtml(sanitizeUrl(p.image))}" alt="${escapeHtml(p.title)}" class="w-12 h-12 rounded-xl object-cover shrink-0">
               <div class="min-w-0">
                 <p class="text-sm font-bold text-white truncate">${escapeHtml(p.title)}</p>
-                <p class="text-xs text-slate-400">
-                  Продаж: <strong class="text-neonCyan">${Number(p.price)} ₴</strong>
-                  ${p.dropPrice ? `• Закупка: ${Number(p.dropPrice)} ₴ • Маржа: <strong class="text-emerald-400">+${profit} ₴</strong>` : ''}
-                </p>
+                <p class="text-xs text-slate-400">Продаж: <strong class="text-neonCyan">${Number(p.price)} ₴</strong> ${p.dropPrice ? `• Закупка: ${Number(p.dropPrice)} ₴ • Маржа: <strong class="text-emerald-400">+${profit} ₴</strong>` : ''}</p>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick='startEditCustomProduct(${safeIdArg})' class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white cursor-pointer">
-                Редагувати
-              </button>
-              <button type="button" onclick='deleteCustomProduct(${safeIdArg})' class="px-2.5 py-1.5 rounded-xl bg-neonMagenta/15 hover:bg-neonMagenta/25 text-xs font-bold text-neonMagenta cursor-pointer">
-                Видалити
-              </button>
+              <button type="button" onclick='startEditCustomProduct(${safeIdArg})' class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white cursor-pointer">Редагувати</button>
+              <button type="button" onclick='deleteCustomProduct(${safeIdArg})' class="px-2.5 py-1.5 rounded-xl bg-neonMagenta/15 hover:bg-neonMagenta/25 text-xs font-bold text-neonMagenta cursor-pointer">Видалити</button>
             </div>
           </div>
         `;
@@ -3799,40 +2571,15 @@
     function exportAdminCatalogAsJson(mode = 'custom') {
       const area = document.getElementById('adminExportArea');
       if (!area) return;
-
       const sourceData = mode === 'all' ? products : customProducts;
-      const cleanExport = sourceData.map(item => {
-        const copy = { ...item };
-        delete copy.isCustom;
-        delete copy.firestoreId;
-        return copy;
-      });
-
-      area.value = JSON.stringify(cleanExport, null, 2);
-    }
-
-    function copyAdminExportCode() {
-      const area = document.getElementById('adminExportArea');
-      if (!area || !area.value) return;
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(area.value).then(() => {
-          showToast("JSON-код скопійовано в буфер обміну!");
-        }).catch(() => fallbackCopyText(area.value, "JSON-код скопійовано в буфер обміну!"));
-      } else {
-        fallbackCopyText(area.value, "JSON-код скопійовано в буфер обміну!");
-      }
+      area.value = JSON.stringify(sourceData.map(({ isCustom, firestoreId, ...rest }) => rest), null, 2);
     }
 
     document.getElementById('adminAddProductForm')?.addEventListener('submit', async function(e) {
       e.preventDefault();
-
       const submitBtn = document.getElementById('adminSubmitBtn');
-      const prevBtnText = submitBtn ? submitBtn.textContent : "Опублікувати товар на сайті";
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.textContent = "Збереження у Firestore...";
-      }
+      const prevBtnText = submitBtn?.textContent || "Опублікувати товар на сайті";
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Збереження у Firestore..."; }
 
       try {
         const title = document.getElementById('adminTitle').value.trim();
@@ -3850,23 +2597,15 @@
 
         const gallery = [];
         if (urlImg) gallery.push(urlImg);
-        adminUploadedImages.forEach(img => {
-          if (!gallery.includes(img)) gallery.push(img);
-        });
-
-        const mainImage = sanitizeUrl(gallery[0] || urlImg || "https://placehold.co/600x450/111520/00f0ff?text=DailyBox");
+        adminUploadedImages.forEach(img => { if (!gallery.includes(img)) gallery.push(img); });
+        const mainImage = sanitizeUrl(gallery[0] || urlImg || FALLBACK_IMG);
         if (!gallery.length) gallery.push(mainImage);
 
-        const existingIndex = editingCustomProductId !== null
-          ? customProducts.findIndex(p => String(p.firestoreId || p.id) === String(editingCustomProductId))
-          : -1;
-
+        const existingIndex = editingCustomProductId !== null ? customProducts.findIndex(p => String(p.firestoreId || p.id) === String(editingCustomProductId)) : -1;
         const existingItem = existingIndex !== -1 ? customProducts[existingIndex] : null;
-        const productId = existingItem ? existingItem.id : Date.now();
-        const createdAt = existingItem?.createdAt || Date.now();
 
-        const draftProduct = {
-          id: productId,
+        const savedProduct = await upsertProductInFirestore({
+          id: existingItem ? existingItem.id : Date.now(),
           firestoreId: existingItem?.firestoreId || null,
           isCustom: true,
           title,
@@ -3887,10 +2626,8 @@
           variants,
           variantImages: existingItem?.variantImages || {},
           reviews: existingItem?.reviews || [],
-          createdAt
-        };
-
-        const savedProduct = await upsertProductInFirestore(draftProduct, existingItem?.firestoreId || null);
+          createdAt: existingItem?.createdAt || Date.now()
+        }, existingItem?.firestoreId || null);
 
         if (existingIndex !== -1) {
           customProducts[existingIndex] = savedProduct;
@@ -3910,10 +2647,7 @@
       } catch (err) {
         showToast("Помилка збереження: " + err.message);
       } finally {
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.textContent = prevBtnText;
-        }
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = prevBtnText; }
       }
     });
 
@@ -3935,18 +2669,13 @@
       lightbox.classList.add('hidden');
       lightbox.classList.remove('flex');
       if (img) img.src = '';
-      if (document.getElementById('quickViewModal')?.classList.contains('hidden')) {
-        document.body.style.overflow = '';
-      }
+      if (document.getElementById('quickViewModal')?.classList.contains('hidden')) document.body.style.overflow = '';
     }
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         const lightbox = document.getElementById('imageLightbox');
-        if (lightbox && !lightbox.classList.contains('hidden')) {
-          closeLightbox();
-          return;
-        }
+        if (lightbox && !lightbox.classList.contains('hidden')) { closeLightbox(); return; }
         closeQuickView();
         closeWishlistModal();
         closeTrackModal();
@@ -3956,38 +2685,25 @@
     });
 
     function navigateToPage(pageName, updateHash = true) {
-      const validPages = ['catalog', 'delivery', 'contacts'];
-      const targetPage = validPages.includes(pageName) ? pageName : 'catalog';
-
-      document.querySelectorAll('.app-page').forEach(sec => {
-        sec.classList.toggle('hidden', sec.id !== `page-${targetPage}`);
-      });
-
+      const targetPage = ['catalog', 'delivery', 'contacts'].includes(pageName) ? pageName : 'catalog';
+      document.querySelectorAll('.app-page').forEach(sec => sec.classList.toggle('hidden', sec.id !== `page-${targetPage}`));
       document.querySelectorAll('.page-nav-btn').forEach(btn => {
         const isActive = btn.getAttribute('data-page-btn') === targetPage;
         btn.classList.toggle('bg-neonCyan', isActive);
         btn.classList.toggle('text-darkBg', isActive);
         btn.classList.toggle('text-slate-300', !isActive);
       });
-
       if (updateHash) {
         const nextHash = targetPage === 'catalog' ? '#catalog' : `#${targetPage}`;
-        if (window.location.hash !== nextHash) {
-          history.replaceState(null, '', nextHash);
-        }
+        if (window.location.hash !== nextHash) history.replaceState(null, '', nextHash);
       }
-
       window.scrollTo({ top: 0, behavior: 'smooth' });
       if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
     window.addEventListener('hashchange', () => {
       const h = window.location.hash.replace('#', '').trim();
-      if (['delivery', 'contacts'].includes(h)) {
-        navigateToPage(h, false);
-      } else {
-        navigateToPage('catalog', false);
-      }
+      navigateToPage(['delivery', 'contacts'].includes(h) ? h : 'catalog', false);
     });
   </script>
 </body>
