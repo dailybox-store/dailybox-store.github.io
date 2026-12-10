@@ -2634,7 +2634,7 @@ function resetAllFilters() {
             if (!p.oldPrice || p.oldPrice <= p.price) return 0;
             return Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100);
         }
-const CATALOG_PAGE_SIZE = 12;
+const CATALOG_PAGE_SIZE = 8;
 let isCatalogExpandedView = false;
 let categoryCurrentPage = {
     electronics: 1,
@@ -2708,7 +2708,6 @@ function buildPaginationControls(catKey, currentPage, totalPages) {
         </div>
     `;
 }
-
 function renderProducts() {
     const catalogSections = document.getElementById('catalogSections');
     const emptyState = document.getElementById('emptyState');
