@@ -200,21 +200,74 @@
 
          
 <!-- Навігація категорій -->
-            <nav class="flex items-center gap-2 overflow-x-auto pb-3 pt-1 no-scrollbar" id="categoryNav">
-                <button type="button" onclick="filterCategory('hits')" data-cat="hits" class="cat-btn active shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg shadow-neon-mix">
-                    🔥 Хіти продажів
-                </button>
-                <button type="button" onclick="filterCategory('electronics')" data-cat="electronics" class="cat-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-darkCard text-slate-300 border border-darkBorder hover:border-neonCyan/50 hover:text-white">
-                    ⚡ Електроніка
-                </button>
-                <button type="button" onclick="filterCategory('clothing')" data-cat="clothing" class="cat-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-darkCard text-slate-300 border border-darkBorder hover:border-neonMagenta/50 hover:text-white">
-                    👕 Одяг та стиль
-                </button>
-                <button type="button" onclick="filterCategory('home')" data-cat="home" class="cat-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-darkCard text-slate-300 border border-darkBorder hover:border-purple-500/50 hover:text-white">
-                    🏠 Для дому та побуту
-                </button>
+            <nav class="relative flex items-center gap-2 pb-3 pt-1" id="categoryNav">
+                <div class="relative inline-block">
+                    <button
+                        type="button"
+                        id="catalogDropdownBtn"
+                        onclick="toggleCatalogMenu(event)"
+                        class="cat-btn active shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg shadow-neon-mix flex items-center gap-2 cursor-pointer"
+                    >
+                        <span>Перейти до каталогу</span>
+                        <span aria-hidden="true">▾</span>
+                    </button>
+
+                    <div
+                        id="catalogDropdownMenu"
+                        class="hidden absolute left-0 mt-2 w-56 rounded-2xl bg-darkCard border border-darkBorder shadow-xl p-1.5 z-30 space-y-1"
+                    >
+                        <button
+                            type="button"
+                            onclick="selectCatalogCategory('electronics')"
+                            data-cat="electronics"
+                            class="cat-btn w-full text-left px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:bg-white/5 hover:text-neonCyan cursor-pointer"
+                        >
+                            ⚡ Електроніка
+                        </button>
+                        <button
+                            type="button"
+                            onclick="selectCatalogCategory('clothing')"
+                            data-cat="clothing"
+                            class="cat-btn w-full text-left px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:bg-white/5 hover:text-neonMagenta cursor-pointer"
+                        >
+                            👕 Одяг та стиль
+                        </button>
+                        <button
+                            type="button"
+                            onclick="selectCatalogCategory('home')"
+                            data-cat="home"
+                            class="cat-btn w-full text-left px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:bg-white/5 hover:text-purple-400 cursor-pointer"
+                        >
+                            🏠 Для дому та побуту
+                        </button>
+                    </div>
+                </div>
             </nav>
         </div>
+
+<script>
+function toggleCatalogMenu(event) {
+    if (event) event.stopPropagation();
+    const menu = document.getElementById('catalogDropdownMenu');
+    if (menu) menu.classList.toggle('hidden');
+}
+
+function selectCatalogCategory(catKey) {
+    filterCategory(catKey);
+    const menu = document.getElementById('catalogDropdownMenu');
+    if (menu) menu.classList.add('hidden');
+    const catalogEl = document.getElementById('catalogSections');
+    if (catalogEl) catalogEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+document.addEventListener('click', function(e) {
+    const nav = document.getElementById('categoryNav');
+    const menu = document.getElementById('catalogDropdownMenu');
+    if (menu && nav && !nav.contains(e.target)) {
+        menu.classList.add('hidden');
+    }
+});
+</script>
         <!-- Мобільна навігація сторінок -->
         <div class="flex md:hidden items-center gap-1.5 px-4 pb-3 overflow-x-auto no-scrollbar">
             <button type="button" onclick="navigateToPage('catalog')" data-page-btn="catalog"
