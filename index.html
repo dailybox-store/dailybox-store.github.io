@@ -3052,7 +3052,7 @@ function getProductGalleryItems(product) {
                         >
                             <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
                             <span>Збільшити</span>
-                        </button>
+                            </button>
                     </div>
                     ${galleryItems.length > 1 ? `
                         <div class="p-3 bg-darkBg/90 border-t border-white/10 flex items-center gap-2 overflow-x-auto" id="quickViewThumbs">
@@ -3067,14 +3067,13 @@ function getProductGalleryItems(product) {
                                         title="${escapeHtml(item.label)}"
                                         class="qv-thumb relative w-14 h-14 rounded-xl overflow-hidden shrink-0 border-2 transition-all ${isActive ? 'border-neonCyan ring-2 ring-neonCyan/30' : 'border-white/15 opacity-75 hover:opacity-100 hover:border-white/40'}"
                                     >
-                                        <img src="${escapeHtml(item.src)}" alt="${escapeHtml(item.label)}" class="w-full h-full object-cover">
+                                        <img src="${escapeHtml(item.src)}" alt="${escapeHtml(item.label)}" loading="lazy" decoding="async" class="w-full h-full object-cover">
                                     </button>
                                 `;
                             }).join('')}
                         </div>
                     ` : ''}
                 </div>
-
                 <!-- Права частина: Деталі, Варіанти, Відгуки -->
                 <div class="md:col-span-7 p-6 sm:p-7 flex flex-col justify-between space-y-5 max-h-[85vh] overflow-y-auto">
                     <div class="space-y-4">
