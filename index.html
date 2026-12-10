@@ -3,26 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-   <title>DailyBox — Все для дому, стилю та техніки | Інтернет-магазин</title>
-    <meta name="description" content="DailyBox — інтернет-магазин товарів для дому, стилю та техніки: велюрові костюми, акумуляторні LED-лампи та корисні речі з доставкою по Україні." />
-    <meta name="keywords" content="DailyBox, все для дому, стилю та техніки, інтернет-магазин, велюровий костюм, настільна LED лампа, купити онлайн" />
+    <title>DailyBox — Все для дому, стилю та техніки | Інтернет-магазин</title>
+    <meta name="description" content="DailyBox — інтернет-магазин товарів для дому, стилю та техніки: одяг, гаджети, кухонна техніка та декор з доставкою по Україні." />
+    <meta name="keywords" content="DailyBox, все для дому, стилю та техніки, інтернет-магазин, одяг, гаджети, купити онлайн" />
     <link rel="canonical" href="https://misamikitcak45-blip.github.io/dailybox-stor/" />
 
-    <!-- Open Graph для гарного відображення посилання в Instagram, Telegram, Facebook -->
+    <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:title" content="DailyBox — Все для дому, стилю та техніки | Інтернет-магазин" />
     <meta property="og:description" content="Інтернет-магазин товарів для дому, стилю та техніки з доставкою по Україні." />
     <meta property="og:url" content="https://misamikitcak45-blip.github.io/dailybox-stor/" />
+
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+
     <!-- Шрифт Inter -->
-   <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="preconnect" href="https://i.postimg.cc" crossorigin>
-    <link rel="dns-prefetch" href="https://i.postimg.cc">
+
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -53,7 +55,7 @@
 <body class="bg-darkBg text-slate-100 font-sans antialiased selection:bg-neonMagenta selection:text-white overflow-x-hidden">
 
     <!-- Фонові неонові плями -->
-    <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+    <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden" aria-hidden="true">
         <div class="absolute -top-40 -left-40 w-[450px] h-[450px] bg-cyan-500/15 rounded-full blur-[130px]"></div>
         <div class="absolute top-1/3 -right-40 w-[520px] h-[520px] bg-pink-600/15 rounded-full blur-[150px]"></div>
         <div class="absolute bottom-0 left-1/4 w-[420px] h-[420px] bg-purple-600/10 rounded-full blur-[130px]"></div>
@@ -67,7 +69,12 @@
                 Відправка <strong class="text-neonCyan">день у день</strong> при замовленні до 15:00
             </span>
             <span class="hidden sm:inline text-white/30">|</span>
-            <span>Оплата при отриманні (Нова Пошта) • Промокод на -10%: <button type="button" onclick="copyPromoCode()" class="font-mono font-bold text-neonMagenta bg-neonMagenta/15 border border-neonMagenta/40 px-2 py-0.5 rounded-md hover:bg-neonMagenta/25 transition-colors cursor-pointer" title="Натисніть, щоб скопіювати">DAILY10</button></span>
+            <span>
+                Оплата при отриманні (Нова Пошта) • Промокод на -10%:
+                <button type="button" onclick="copyPromoCode()" class="font-mono font-bold text-neonMagenta bg-neonMagenta/15 border border-neonMagenta/40 px-2 py-0.5 rounded-md hover:bg-neonMagenta/25 transition-colors cursor-pointer" title="Натисніть, щоб скопіювати">
+                    DAILY10
+                </button>
+            </span>
         </div>
     </div>
 
@@ -75,11 +82,11 @@
     <header class="sticky top-0 z-40 bg-darkBg/90 backdrop-blur-xl border-b border-darkBorder transition-all">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-20 gap-3">
-                
+
                 <!-- Логотип DailyBox -->
-                <a href="#" onclick="resetAllFilters(); navigateToPage('catalog'); return false;" class="flex items-center gap-3 group shrink-0">
+                <a href="#catalog" onclick="event.preventDefault(); resetAllFilters(); navigateToPage('catalog');" class="flex items-center gap-3 group shrink-0">
                     <div class="relative w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center rounded-2xl bg-darkCard border border-white/15 shadow-neon-mix group-hover:scale-105 transition-transform">
-                        <svg viewBox="0 0 64 64" class="w-8 h-8 sm:w-9 sm:h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <svg viewBox="0 0 64 64" class="w-8 h-8 sm:w-9 sm:h-9" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                             <defs>
                                 <linearGradient id="dailyBoxGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                                     <stop offset="0%" stop-color="#00f0ff"/>
@@ -107,22 +114,22 @@
                 <!-- Живий пошук (Desktop) -->
                 <div class="hidden lg:flex flex-1 max-w-md mx-4">
                     <div class="relative w-full group">
-                        <input 
-                            type="text" 
+                        <input
+                            type="text"
                             id="searchInputDesktop"
                             oninput="handleSearchDebounced(this.value)"
-                            placeholder="Пошук гаджетів, одягу, товарів для дому..." 
+                            placeholder="Пошук гаджетів, одягу, товарів для дому..."
                             class="w-full bg-darkCard/95 border border-darkBorder focus:border-neonCyan rounded-2xl py-2.5 pl-11 pr-9 text-sm text-white placeholder-slate-400 outline-none transition-all focus:shadow-neon-cyan"
                         >
                         <i data-lucide="search" class="w-4 h-4 text-slate-400 group-focus-within:text-neonCyan absolute left-4 top-1/2 -translate-y-1/2 transition-colors"></i>
-                        <button type="button" id="clearSearchDesktop" onclick="handleSearch('')" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+                        <button type="button" id="clearSearchDesktop" onclick="handleSearch('')" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white" aria-label="Очистити пошук">
                             <i data-lucide="x" class="w-4 h-4"></i>
                         </button>
                     </div>
                 </div>
 
                 <!-- Десктопне меню сторінок -->
-                <nav class="hidden md:flex items-center gap-1.5 bg-white/5 p-1 rounded-2xl border border-white/10">
+                <nav class="hidden md:flex items-center gap-1.5 bg-white/5 p-1 rounded-2xl border border-white/10" aria-label="Основна навігація">
                     <button type="button" onclick="navigateToPage('catalog')" data-page-btn="catalog"
                         class="page-nav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all bg-neonCyan text-darkBg">
                         Каталог
@@ -139,10 +146,9 @@
 
                 <!-- Кнопки дій у хедері -->
                 <div class="flex items-center gap-2 sm:gap-2.5">
-                    <!-- Відстежити замовлення -->
-                    <button 
+                    <button
                         type="button"
-                        onclick="openTrackModal()" 
+                        onclick="openTrackModal()"
                         class="flex items-center gap-1.5 bg-darkCard hover:bg-white/5 border border-darkBorder hover:border-neonCyan/50 text-slate-200 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all"
                         title="Перевірити статус замовлення та ТТН"
                     >
@@ -150,10 +156,9 @@
                         <span class="hidden md:inline">Відстежити</span>
                     </button>
 
-                    <!-- Обране -->
-                    <button 
+                    <button
                         type="button"
-                        onclick="openWishlistModal()" 
+                        onclick="openWishlistModal()"
                         class="relative flex items-center justify-center w-10 h-10 sm:w-auto sm:px-3.5 sm:py-2.5 rounded-xl bg-darkCard hover:bg-white/5 border border-darkBorder hover:border-neonMagenta/50 transition-all group"
                         aria-label="Обране"
                         title="Список обраних товарів"
@@ -165,10 +170,9 @@
                         </span>
                     </button>
 
-                    <!-- Кошик -->
-                    <button 
+                    <button
                         type="button"
-                        onclick="toggleCart(true)" 
+                        onclick="toggleCart(true)"
                         class="relative flex items-center gap-2 bg-gradient-to-r from-neonCyan/15 to-neonMagenta/15 hover:from-neonCyan/25 hover:to-neonMagenta/25 border border-neonCyan/40 px-3.5 py-2.5 rounded-xl transition-all group shadow-lg"
                         aria-label="Відкрити кошик"
                     >
@@ -187,26 +191,25 @@
             <!-- Живий пошук (Mobile / Tablet) -->
             <div class="lg:hidden pb-3">
                 <div class="relative w-full">
-                    <input 
-                        type="text" 
+                    <input
+                        type="text"
                         id="searchInputMobile"
                         oninput="handleSearchDebounced(this.value)"
-                        placeholder="Пошук гаджетів, одягу, товарів для дому..." 
+                        placeholder="Пошук гаджетів, одягу, товарів для дому..."
                         class="w-full bg-darkCard border border-darkBorder focus:border-neonCyan rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-slate-400 outline-none"
                     >
                     <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
                 </div>
             </div>
 
-         
-<!-- Навігація категорій -->
-            <nav class="relative flex items-center gap-2 pb-3 pt-1" id="categoryNav">
+            <!-- Навігація категорій -->
+            <nav class="relative flex items-center gap-2 pb-3 pt-1" id="categoryNav" aria-label="Категорії каталогу">
                 <div class="relative inline-block">
                     <button
                         type="button"
                         id="catalogDropdownBtn"
                         onclick="toggleCatalogMenu(event)"
-                        class="cat-btn active shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg shadow-neon-mix flex items-center gap-2 cursor-pointer"
+                        class="shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg shadow-neon-mix flex items-center gap-2 cursor-pointer"
                     >
                         <span>Перейти до каталогу</span>
                         <span aria-hidden="true">▾</span>
@@ -245,31 +248,8 @@
             </nav>
         </div>
 
-<script>
-function toggleCatalogMenu(event) {
-    if (event) event.stopPropagation();
-    const menu = document.getElementById('catalogDropdownMenu');
-    if (menu) menu.classList.toggle('hidden');
-}
-
-function selectCatalogCategory(catKey) {
-    filterCategory(catKey);
-    const menu = document.getElementById('catalogDropdownMenu');
-    if (menu) menu.classList.add('hidden');
-    const catalogEl = document.getElementById('catalogSections');
-    if (catalogEl) catalogEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-document.addEventListener('click', function(e) {
-    const nav = document.getElementById('categoryNav');
-    const menu = document.getElementById('catalogDropdownMenu');
-    if (menu && nav && !nav.contains(e.target)) {
-        menu.classList.add('hidden');
-    }
-});
-</script>
         <!-- Мобільна навігація сторінок -->
-        <div class="flex md:hidden items-center gap-1.5 px-4 pb-3 overflow-x-auto no-scrollbar">
+        <div class="flex md:hidden items-center gap-1.5 px-4 pb-3 overflow-x-auto">
             <button type="button" onclick="navigateToPage('catalog')" data-page-btn="catalog"
                 class="page-nav-btn shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all bg-neonCyan text-darkBg">
                 Каталог
@@ -287,7 +267,6 @@ document.addEventListener('click', function(e) {
 
     <!-- ОСНОВНИЙ КОНТЕНТ -->
     <main class="relative z-10">
-        
         <div id="page-catalog" class="app-page">
             <!-- 2. HERO-СЕКЦІЯ ТА ТАЙМЕР АКЦІЇ ДНЯ -->
             <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10 pb-10">
@@ -329,18 +308,25 @@ document.addEventListener('click', function(e) {
                                 </div>
                             </div>
 
-                         <div class="flex flex-wrap items-center gap-4 pt-1">
-    <a href="#catalog"
-       onclick="event.preventDefault(); isCatalogExpandedView = true; if (typeof resetCatalogPagination === 'function') resetCatalogPagination(); renderProducts(); const el = document.getElementById('catalog'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });"
-       class="inline-flex items-center gap-2 px-7 py-4 rounded-2xl font-extrabold text-darkBg bg-gradient-to-r from-neonCyan to-neonMagenta hover:opacity-95 transition-all shadow-neon-mix hover:scale-[1.02]">
-        <span>Перейти до каталогу</span>
-        <i data-lucide="arrow-down-right" class="w-5 h-5"></i>
-    </a>
-    <button type="button" onclick="openTrackModal()" class="inline-flex items-center gap-2 px-5 py-4 rounded-2xl font-semibold text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-all text-sm">
-        <i data-lucide="truck" class="w-4 h-4 text-neonCyan"></i>
-        <span>Перевірити статус ТТН</span>
-    </button>
-</div>
+                            <div class="flex flex-wrap items-center gap-4 pt-1">
+                                <button
+                                    type="button"
+                                    onclick="jumpToCatalogCategory('all')"
+                                    class="inline-flex items-center gap-2 px-7 py-4 rounded-2xl font-extrabold text-darkBg bg-gradient-to-r from-neonCyan to-neonMagenta hover:opacity-95 transition-all shadow-neon-mix hover:scale-[1.02] cursor-pointer"
+                                >
+                                    <span>Перейти до каталогу</span>
+                                    <i data-lucide="arrow-down-right" class="w-5 h-5"></i>
+                                </button>
+                                <button
+                                    type="button"
+                                    onclick="openTrackModal()"
+                                    class="inline-flex items-center gap-2 px-5 py-4 rounded-2xl font-semibold text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-all text-sm cursor-pointer"
+                                >
+                                    <i data-lucide="truck" class="w-4 h-4 text-neonCyan"></i>
+                                    <span>Перевірити статус ТТН</span>
+                                </button>
+                            </div>
+                        </div>
 
                         <!-- Права колонка: Швидкий вибір ніші -->
                         <div class="lg:col-span-5">
@@ -350,7 +336,7 @@ document.addEventListener('click', function(e) {
                                     <span class="text-xs font-bold text-neonCyan bg-neonCyan/10 px-2.5 py-1 rounded-lg">Усі товари в наявності</span>
                                 </div>
 
-                                <button type="button" onclick="filterCategory('electronics'); document.getElementById('catalog').scrollIntoView();" class="w-full flex items-center gap-4 p-3.5 rounded-2xl bg-darkCard hover:bg-white/5 border border-darkBorder hover:border-neonCyan/50 transition-all text-left group">
+                                <button type="button" onclick="jumpToCatalogCategory('electronics')" class="w-full flex items-center gap-4 p-3.5 rounded-2xl bg-darkCard hover:bg-white/5 border border-darkBorder hover:border-neonCyan/50 transition-all text-left group cursor-pointer">
                                     <div class="w-12 h-12 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-neonCyan shrink-0 group-hover:scale-105 transition-transform">
                                         <i data-lucide="headphones" class="w-6 h-6"></i>
                                     </div>
@@ -361,7 +347,7 @@ document.addEventListener('click', function(e) {
                                     <span class="text-xs font-extrabold text-neonCyan shrink-0">від 690 ₴ →</span>
                                 </button>
 
-                                <button type="button" onclick="filterCategory('clothing'); document.getElementById('catalog').scrollIntoView();" class="w-full flex items-center gap-4 p-3.5 rounded-2xl bg-darkCard hover:bg-white/5 border border-darkBorder hover:border-neonMagenta/50 transition-all text-left group">
+                                <button type="button" onclick="jumpToCatalogCategory('clothing')" class="w-full flex items-center gap-4 p-3.5 rounded-2xl bg-darkCard hover:bg-white/5 border border-darkBorder hover:border-neonMagenta/50 transition-all text-left group cursor-pointer">
                                     <div class="w-12 h-12 rounded-xl bg-pink-500/15 border border-pink-500/30 flex items-center justify-center text-neonMagenta shrink-0 group-hover:scale-105 transition-transform">
                                         <i data-lucide="shirt" class="w-6 h-6"></i>
                                     </div>
@@ -372,7 +358,7 @@ document.addEventListener('click', function(e) {
                                     <span class="text-xs font-extrabold text-neonMagenta shrink-0">від 529 ₴ →</span>
                                 </button>
 
-                                <button type="button" onclick="filterCategory('home'); document.getElementById('catalog').scrollIntoView();" class="w-full flex items-center gap-4 p-3.5 rounded-2xl bg-darkCard hover:bg-white/5 border border-darkBorder hover:border-purple-500/50 transition-all text-left group">
+                                <button type="button" onclick="jumpToCatalogCategory('home')" class="w-full flex items-center gap-4 p-3.5 rounded-2xl bg-darkCard hover:bg-white/5 border border-darkBorder hover:border-purple-500/50 transition-all text-left group cursor-pointer">
                                     <div class="w-12 h-12 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400 shrink-0 group-hover:scale-105 transition-transform">
                                         <i data-lucide="lamp-desk" class="w-6 h-6"></i>
                                     </div>
@@ -460,22 +446,20 @@ document.addEventListener('click', function(e) {
                     </div>
                 </div>
 
-                <!-- БЛОК ПОРОЖНЬОГО РЕЗУЛЬТАТУ ПОШУКУ (ВИПРАВЛЕНО) -->
+                <!-- БЛОК ПОРОЖНЬОГО РЕЗУЛЬТАТУ ПОШУКУ -->
                 <div id="emptyState" class="hidden rounded-3xl bg-darkCard border border-darkBorder p-10 sm:p-14 text-center space-y-4">
                     <div class="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto text-slate-400">
                         <i data-lucide="search-x" class="w-8 h-8"></i>
                     </div>
                     <h3 class="text-xl font-black text-white">За вашим запитом товарів не знайдено</h3>
                     <p class="text-sm text-slate-400 max-w-md mx-auto">Спробуйте змінити пошуковий запит або скинути активні фільтри категорій.</p>
-                    <button type="button" onclick="resetAllFilters()" class="px-6 py-3 rounded-2xl bg-neonCyan text-darkBg text-xs sm:text-sm font-black hover:opacity-90 transition-opacity">
+                    <button type="button" onclick="resetAllFilters()" class="px-6 py-3 rounded-2xl bg-neonCyan text-darkBg text-xs sm:text-sm font-black hover:opacity-90 transition-opacity cursor-pointer">
                         Скинути фільтри та показати всі товари
                     </button>
                 </div>
 
                 <!-- 3 СЕКЦІЇ КАТАЛОГУ ЗА КАТЕГОРІЯМИ -->
                 <div id="catalogSections" class="space-y-12">
-
-                    <!-- 1. ЕЛЕКТРОНІКА ТА ГАДЖЕТИ -->
                     <div id="cat-section-electronics" class="space-y-5">
                         <div class="flex items-center justify-between gap-3 pb-3 border-b border-white/10">
                             <div class="flex items-center gap-3">
@@ -484,17 +468,14 @@ document.addEventListener('click', function(e) {
                                 </span>
                                 <div>
                                     <h3 class="text-xl sm:text-2xl font-black text-white">Електроніка та гаджети</h3>
-                                    <p class="text-xs text-slate-400">Навушники, MagSafe, смарт-годинники та аксесуари</p>
+                                    <p class="text-xs text-slate-400">Камери, тримери, MagSafe, повербанки та колонки</p>
                                 </div>
                             </div>
-                            <span id="count-electronics" class="text-xs font-bold px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-neonCyan">
-                                0
-                            </span>
+                            <span id="count-electronics" class="text-xs font-bold px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-neonCyan">0</span>
                         </div>
                         <div id="grid-electronics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
                     </div>
 
-                    <!-- 2. ОДЯГ ТА ВУЛИЧНИЙ СТИЛЬ -->
                     <div id="cat-section-clothing" class="space-y-5">
                         <div class="flex items-center justify-between gap-3 pb-3 border-b border-white/10">
                             <div class="flex items-center gap-3">
@@ -503,17 +484,14 @@ document.addEventListener('click', function(e) {
                                 </span>
                                 <div>
                                     <h3 class="text-xl sm:text-2xl font-black text-white">Одяг та вуличний стиль</h3>
-                                    <p class="text-xs text-slate-400">Оверсайз худі, кросівки, куртки та повсякденний стиль</p>
+                                    <p class="text-xs text-slate-400">Худі, костюми на флісі, куртки, кросівки та черевики</p>
                                 </div>
                             </div>
-                            <span id="count-clothing" class="text-xs font-bold px-3 py-1 rounded-full bg-pink-500/10 border border-pink-500/30 text-neonMagenta">
-                                0
-                            </span>
+                            <span id="count-clothing" class="text-xs font-bold px-3 py-1 rounded-full bg-pink-500/10 border border-pink-500/30 text-neonMagenta">0</span>
                         </div>
                         <div id="grid-clothing" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
                     </div>
 
-                    <!-- 3. ДЛЯ ДОМУ ТА ПОБУТУ -->
                     <div id="cat-section-home" class="space-y-5">
                         <div class="flex items-center justify-between gap-3 pb-3 border-b border-white/10">
                             <div class="flex items-center gap-3">
@@ -522,20 +500,17 @@ document.addEventListener('click', function(e) {
                                 </span>
                                 <div>
                                     <h3 class="text-xl sm:text-2xl font-black text-white">Для дому та побуту</h3>
-                                    <p class="text-xs text-slate-400">Кавоварки, LED-лампи, вакууматори та затишок</p>
+                                    <p class="text-xs text-slate-400">Кавоварки, нічники, вакууматори, м'ясорубки та органайзери</p>
                                 </div>
                             </div>
-                            <span id="count-home" class="text-xs font-bold px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-400">
-                                0
-                            </span>
+                            <span id="count-home" class="text-xs font-bold px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-400">0</span>
                         </div>
                         <div id="grid-home" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
                     </div>
-
                 </div>
             </section>
 
-            <!-- 7. СЕКЦІЯ FAQ (ВИПРАВЛЕНО ЗАКРИВАЮЧИЙ ТЕГ) -->
+            <!-- 7. СЕКЦІЯ FAQ -->
             <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
                 <div class="max-w-3xl mx-auto w-full space-y-5">
                     <div>
@@ -545,7 +520,7 @@ document.addEventListener('click', function(e) {
 
                     <div class="space-y-3" id="faqAccordion">
                         <div class="rounded-2xl bg-darkCard border border-darkBorder overflow-hidden">
-                            <button type="button" onclick="toggleFaq(0)" class="w-full flex items-center justify-between p-4 text-left font-bold text-sm text-white hover:text-neonCyan transition-colors">
+                            <button type="button" onclick="toggleFaq(0)" class="w-full flex items-center justify-between p-4 text-left font-bold text-sm text-white hover:text-neonCyan transition-colors cursor-pointer">
                                 <span>Чи можна оплатити замовлення при отриманні?</span>
                                 <i data-lucide="chevron-down" class="faq-icon w-4 h-4 text-slate-400 transition-transform"></i>
                             </button>
@@ -555,7 +530,7 @@ document.addEventListener('click', function(e) {
                         </div>
 
                         <div class="rounded-2xl bg-darkCard border border-darkBorder overflow-hidden">
-                            <button type="button" onclick="toggleFaq(1)" class="w-full flex items-center justify-between p-4 text-left font-bold text-sm text-white hover:text-neonCyan transition-colors">
+                            <button type="button" onclick="toggleFaq(1)" class="w-full flex items-center justify-between p-4 text-left font-bold text-sm text-white hover:text-neonCyan transition-colors cursor-pointer">
                                 <span>Як швидко приїде моє замовлення?</span>
                                 <i data-lucide="chevron-down" class="faq-icon w-4 h-4 text-slate-400 transition-transform"></i>
                             </button>
@@ -565,7 +540,7 @@ document.addEventListener('click', function(e) {
                         </div>
 
                         <div class="rounded-2xl bg-darkCard border border-darkBorder overflow-hidden">
-                            <button type="button" onclick="toggleFaq(2)" class="w-full flex items-center justify-between p-4 text-left font-bold text-sm text-white hover:text-neonCyan transition-colors">
+                            <button type="button" onclick="toggleFaq(2)" class="w-full flex items-center justify-between p-4 text-left font-bold text-sm text-white hover:text-neonCyan transition-colors cursor-pointer">
                                 <span>Що робити, якщо не підійшов розмір одягу?</span>
                                 <i data-lucide="chevron-down" class="faq-icon w-4 h-4 text-slate-400 transition-transform"></i>
                             </button>
@@ -576,7 +551,43 @@ document.addEventListener('click', function(e) {
                     </div>
                 </div>
             </section>
-        </div><!-- /#page-catalog -->
+        </div>
+    </main>
+
+    <script>
+        function toggleCatalogMenu(event) {
+            if (event) event.stopPropagation();
+            const menu = document.getElementById('catalogDropdownMenu');
+            if (menu) menu.classList.toggle('hidden');
+        }
+
+        function selectCatalogCategory(catKey) {
+            jumpToCatalogCategory(catKey);
+            const menu = document.getElementById('catalogDropdownMenu');
+            if (menu) menu.classList.add('hidden');
+        }
+
+        function jumpToCatalogCategory(catKey) {
+            if (typeof navigateToPage === 'function') navigateToPage('catalog');
+            if (typeof isCatalogExpandedView !== 'undefined') isCatalogExpandedView = true;
+            if (typeof resetCatalogPagination === 'function') resetCatalogPagination();
+            if (typeof filterCategory === 'function') filterCategory(catKey, { expandCatalog: true });
+            else if (typeof renderProducts === 'function') renderProducts();
+
+            const targetEl = document.getElementById('catalog');
+            if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        document.addEventListener('click', function(e) {
+            const nav = document.getElementById('categoryNav');
+            const menu = document.getElementById('catalogDropdownMenu');
+            if (menu && nav && !nav.contains(e.target)) {
+                menu.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
 
         <!-- СТОРІНКА 2: ДОСТАВКА ТА ОПЛАТА -->
         <section id="page-delivery" class="app-page hidden max-w-5xl mx-auto px-4 py-8 sm:py-12 space-y-6">
