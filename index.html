@@ -2540,73 +2540,93 @@
             }, 1000);
         }
 
-        // 5. ФІЛЬТРАЦІЯ, ПОШУК (З DEBOUNCE) ТА СОРТУВАННЯ КАТАЛОГУ
-        function filterCategory(category) {
-            currentCategory = category;
-
-            document.querySelectorAll('.cat-btn').forEach(btn => {
-                if (btn.dataset.cat === category) {
-                    btn.className = "cat-btn active shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg shadow-neon-mix";
-                } else {
-                    btn.className = "cat-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-darkCard text-slate-300 border border-darkBorder hover:border-white/30 hover:text-white";
-                }
-            });
-
-            const subtitles = {
-                all: 'Показано всі актуальні пропозиції магазину',
-                hits: 'Найпопулярніші товари тижня за вибором наших покупців',
-                electronics: 'Категорія: Смарт-електроніка, аудіо та зарядні пристрої',
-                clothing: 'Категорія: Сучасний одяг, взуття та міські аксесуари',
-                home: 'Категорія: Корисні девайси для дому, кухні та затишку'
-            };
-            const subEl = document.getElementById('catalogSubtitle');
-            if (subEl) subEl.textContent = subtitles[category] || subtitles.all;
-
-            renderProducts();
-        }
-
+    
         function handleSearchDebounced(query) {
             clearTimeout(searchDebounceTimer);
             searchDebounceTimer = setTimeout(() => {
                 handleSearch(query);
             }, 150);
         }
+function filterCategory(category, options = {}) {
+    const { expandCatalog = true } = options;
+    currentCategory = category;
 
-        function handleSearch(query) {
-            currentSearch = String(query ?? '').trim().toLowerCase();
-            const desktopInput = document.getElementById('searchInputDesktop');
-            const mobileInput = document.getElementById('searchInputMobile');
-            if (desktopInput && desktopInput.value !== query) desktopInput.value = query;
-            if (mobileInput && mobileInput.value !== query) mobileInput.value = query;
+    if (typeof isCatalogExpandedView !== 'undefined' && expandCatalog) {
+        isCatalogExpandedView = true;
+    }
+    if (typeof resetCatalogPagination === 'function') {
+        resetCatalogPagination();
+    }
 
-            const clearBtn = document.getElementById('clearSearchDesktop');
-            if (clearBtn) {
-                clearBtn.classList.toggle('hidden', currentSearch.length === 0);
-            }
-
-            renderProducts();
+    document.querySelectorAll('.cat-btn').forEach(btn => {
+        if (btn.dataset.cat === category) {
+            btn.className = "cat-btn active shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg shadow-neon-mix";
+        } else {
+            btn.className = "cat-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-darkCard text-slate-300 border border-darkBorder hover:border-white/30 hover:text-white";
         }
+    });
 
-        function handleSort(sortValue) {
-            currentSort = sortValue;
-            renderProducts();
-        }
+    const subtitles = {
+        all: 'Показано всі актуальні пропозиції магазину',
+        hits: 'Найпопулярніші товари тижня за вибором наших покупців',
+        electronics: 'Категорія: Смарт-електроніка, аудіо та зарядні пристрої',
+        clothing: 'Категорія: Сучасний одяг, взуття та міські аксесуари',
+        home: 'Категорія: Корисні девайси для дому, кухні та затишку'
+    };
+    const subEl = document.getElementById('catalogSubtitle');
+    if (subEl) subEl.textContent = subtitles[category] || subtitles.all;
 
-        function resetAllFilters() {
-            currentCategory = 'all';
-            currentSearch = '';
-            currentSort = 'popular';
-            const desktopInput = document.getElementById('searchInputDesktop');
-            const mobileInput = document.getElementById('searchInputMobile');
-            const clearBtn = document.getElementById('clearSearchDesktop');
-            const sortSelect = document.getElementById('sortSelect');
-            if (desktopInput) desktopInput.value = '';
-            if (mobileInput) mobileInput.value = '';
-            if (clearBtn) clearBtn.classList.add('hidden');
-            if (sortSelect) sortSelect.value = 'popular';
-            filterCategory('all');
-        }
+    if (typeof updateCatalogCollapseButton === 'function') {
+        updateCatalogCollapseButton();
+    }
 
+    renderProducts();
+}
+      function handleSearch(query) {
+    currentSearch = String(query || '').trim().toLowerCase();
+
+    if (currentSearch && typeof isCatalogExpandedView !== 'undefined') {
+        isCatalogExpandedView = true;
+    }
+    if (typeof resetCatalogPagination === 'function') {
+        resetCatalogPagination();
+    }
+    if (typeof updateCatalogCollapseButton === 'function') {
+        updateCatalogCollapseButton();
+    }
+
+    renderProducts();
+}
+function handleSort(sortValue) {
+    currentSort = sortValue;
+
+    if (typeof resetCatalogPagination === 'function') {
+        resetCatalogPagination();
+    }
+
+    renderProducts();
+}
+function resetAllFilters() {
+    currentCategory = 'all';
+    currentSearch = '';
+    currentSort = 'popular';
+
+    if (typeof resetCatalogPagination === 'function') {
+        resetCatalogPagination();
+    }
+
+    const desktopInput = document.getElementById('searchInputDesktop');
+    const mobileInput = document.getElementById('searchInputMobile');
+    const clearBtn = document.getElementById('clearSearchDesktop');
+    const sortSelect = document.getElementById('sortSelect');
+
+    if (desktopInput) desktopInput.value = '';
+    if (mobileInput) mobileInput.value = '';
+    if (clearBtn) clearBtn.classList.add('hidden');
+    if (sortSelect) sortSelect.value = 'popular';
+
+    filterCategory('all', { expandCatalog: true });
+}
         function getDiscountPercent(p) {
             if (!p.oldPrice || p.oldPrice <= p.price) return 0;
             return Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100);
@@ -4535,28 +4555,27 @@ function renderProducts() {
             };
         }
 
-        async function loadProductsFromFirestore() {
-            try {
-                const res = await fetch(`${FIRESTORE_PRODUCTS_URL}?pageSize=100`);
-                if (!res.ok) return;
-                const json = await res.json();
-                const docs = Array.isArray(json.documents) ? json.documents : [];
-                const cloudProducts = docs
-                    .map(firestoreDocToProduct)
-                    .filter(Boolean)
-                    .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+     async function loadProductsFromFirestore() {
+    try {
+        const res = await fetch(`${FIRESTORE_PRODUCTS_URL}?pageSize=100`);
+        if (!res.ok) return;
+        const json = await res.json();
+        const docs = Array.isArray(json.documents) ? json.documents : [];
+        const cloudProducts = docs
+            .map(firestoreDocToProduct)
+            .filter(Boolean)
+            .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
 
-                if (cloudProducts.length > 0) {
-                    customProducts = cloudProducts;
-                    products = [...customProducts, ...defaultProducts];
-                    saveState();
-                    renderProducts();
-                }
-            } catch (err) {
-                console.warn("Firestore load warning:", err);
-            }
+        if (cloudProducts.length > 0) {
+            customProducts = cloudProducts;
+            products = [...customProducts, ...defaultProducts];
+            if (typeof saveState === 'function') saveState();
+            if (typeof renderProducts === 'function') renderProducts();
         }
-
+    } catch (err) {
+        console.warn("Firestore load warning:", err);
+    }
+}
         async function saveProductToFirestore(product, idToken) {
             const docId = String(product.firestoreId || product.id || `prod_${Date.now()}`);
             const payloadObj = { ...product, id: docId, firestoreId: docId, createdAt: product.createdAt || Date.now() };
