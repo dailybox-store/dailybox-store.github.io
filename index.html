@@ -2733,8 +2733,17 @@ function renderProducts() {
         };
     }
 
+    const isAllCategoriesWithoutQuery = (!currentCategory || currentCategory === 'all') && !currentSearch;
+    if (isAllCategoriesWithoutQuery && !isCatalogExpandedView) {
+        if (countBadge) countBadge.textContent = `${products.length} товарів`;
+        if (catalogSections) catalogSections.classList.add('hidden');
+        if (emptyState) emptyState.classList.add('hidden');
+        return;
+    }
+
     const filtered = products.filter(p => {
-        const matchCat = currentCategory === 'all' ||
+        const matchCat = !currentCategory ||
+                         currentCategory === 'all' ||
                          (currentCategory === 'hits' && p.isHit) ||
                          p.category === currentCategory;
         if (!matchCat) return false;
@@ -2755,15 +2764,6 @@ function renderProducts() {
     }
 
     if (countBadge) countBadge.textContent = `${filtered.length} товарів`;
-
-    const hasUserQueryOrFilter = Boolean(currentSearch) || (currentCategory && currentCategory !== 'all');
-    const shouldShowCatalogList = isCatalogExpandedView || hasUserQueryOrFilter;
-
-    if (!shouldShowCatalogList) {
-        if (catalogSections) catalogSections.classList.add('hidden');
-        if (emptyState) emptyState.classList.add('hidden');
-        return;
-    }
 
     if (filtered.length === 0) {
         if (catalogSections) catalogSections.classList.add('hidden');
@@ -2791,6 +2791,20 @@ function renderProducts() {
         if (grouped[catKey]) {
             grouped[catKey].push(p);
         }
+    }
+
+    const sectionOrder = ['electronics', 'clothing', 'home'];
+    let activeCatKey = null;
+
+    if (['electronics', 'clothing', 'home'].includes(String(currentCategory || '').toLowerCase())) {
+        const chosen = String(currentCategory).toLowerCase();
+        if ((grouped[chosen] || []).length > 0) {
+            activeCatKey = chosen;
+        }
+    }
+
+    if (!activeCatKey) {
+        activeCatKey = sectionOrder.find(key => (grouped[key] || []).length > 0) || null;
     }
 
     const favSet = new Set(wishlist.map(w => String(w)));
@@ -2894,7 +2908,7 @@ function renderProducts() {
             sectionEl.appendChild(pagerEl);
         }
 
-        if (items.length === 0) {
+        if (sec.key !== activeCatKey || items.length === 0) {
             sectionEl.classList.add('hidden');
             if (gridEl.innerHTML !== '') gridEl.innerHTML = '';
             pagerEl.innerHTML = '';
@@ -2902,12 +2916,6 @@ function renderProducts() {
         }
 
         sectionEl.classList.remove('hidden');
-
-        if (hasUserQueryOrFilter) {
-            gridEl.innerHTML = items.map(buildCard).join('');
-            pagerEl.innerHTML = '';
-            return;
-        }
 
         const totalPages = Math.max(1, Math.ceil(items.length / CATALOG_PAGE_SIZE));
         const currentPage = Math.min(Math.max(1, categoryCurrentPage[sec.key] || 1), totalPages);
