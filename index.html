@@ -2714,6 +2714,26 @@ function renderProducts() {
     const emptyState = document.getElementById('emptyState');
     const countBadge = document.getElementById('productCountBadge');
 
+    if (typeof window.handleImgError !== 'function') {
+        window.handleImgError = function(img) {
+            const retries = Number(img.dataset.retries || 0);
+            if (retries < 2) {
+                img.dataset.retries = String(retries + 1);
+                const rawSrc = img.dataset.rawSrc || img.src;
+                const sep = rawSrc.includes('?') ? '&' : '?';
+                setTimeout(() => {
+                    img.src = `${rawSrc}${sep}_r=${retries + 1}_${Date.now()}`;
+                }, 350 * (retries + 1));
+                return;
+            }
+
+            img.onerror = null;
+            if (img.parentElement) img.parentElement.classList.remove('animate-pulse');
+            img.classList.remove('opacity-0');
+            img.src = 'https://placehold.co/600x450/111520/00f0ff?text=DailyBox';
+        };
+    }
+
     const filtered = products.filter(p => {
         const matchCat = currentCategory === 'all' ||
                          (currentCategory === 'hits' && p.isHit) ||
@@ -2791,11 +2811,12 @@ function renderProducts() {
            <div class="relative aspect-[4/3] overflow-hidden bg-slate-900 animate-pulse cursor-pointer" onclick='openQuickView(${safeIdArg})'>
     <img 
         src="${safeImg}" 
+        data-raw-src="${safeImg}"
         alt="${safeTitle}" 
         decoding="async"
-      fetchpriority="auto"
+        fetchpriority="auto"
         onload="this.parentElement.classList.remove('animate-pulse'); this.classList.remove('opacity-0');"
-        onerror="this.onerror=null;this.parentElement.classList.remove('animate-pulse');this.classList.remove('opacity-0');this.src='https://placehold.co/600x450/111520/00f0ff?text=DailyBox'"
+        onerror="window.handleImgError(this)"
         class="w-full h-full object-cover opacity-0 transition-opacity duration-300 group-hover:scale-105"
     >
     <div class="absolute inset-0 bg-gradient-to-t from-darkCard via-transparent to-transparent opacity-65"></div>
@@ -2904,7 +2925,6 @@ function renderProducts() {
         lucide.createIcons({ root: catalogSections });
     }
 }
-
 function getProductGalleryItems(product) {
     const items = [];
     const seenSrc = new Set();
