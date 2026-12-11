@@ -997,15 +997,15 @@
             </button>
         </div>
     </aside>
-    <!-- МОДАЛЬНЕ ВІКНО: СПИСОК ОБРАНОГО -->
-    <div id="wishlistModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+ <!-- МОДАЛЬНЕ ВІКНО: СПИСОК ОБРАНОГО -->
+    <div id="wishlistModal" role="dialog" aria-modal="true" aria-labelledby="wishlistModalTitle" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
         <div class="relative w-full max-w-xl bg-darkCard border border-white/15 rounded-3xl overflow-hidden shadow-2xl">
             <div class="flex items-center justify-between p-5 border-b border-darkBorder">
                 <div class="flex items-center gap-2">
                     <i data-lucide="heart" class="w-5 h-5 text-neonMagenta"></i>
-                    <h3 class="text-lg font-extrabold text-white">Обрані товари</h3>
+                    <h3 id="wishlistModalTitle" class="text-lg font-extrabold text-white">Обрані товари</h3>
                 </div>
-                <button type="button" onclick="closeWishlistModal()" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white">
+                <button type="button" onclick="closeWishlistModal()" aria-label="Закрити вікно обраного" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -1014,7 +1014,7 @@
     </div>
 
     <!-- МОДАЛЬНЕ ВІКНО: ВІДСТЕЖИТИ ЗАМОВЛЕННЯ / ТТН -->
-    <div id="trackModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div id="trackModal" role="dialog" aria-modal="true" aria-labelledby="trackModalTitle" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
         <div class="relative w-full max-w-lg bg-darkCard border border-white/15 rounded-3xl overflow-hidden shadow-2xl p-6 space-y-5">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
@@ -1022,21 +1022,22 @@
                         <i data-lucide="package-search" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <h3 class="text-lg font-extrabold text-white">Відстежити замовлення</h3>
+                        <h3 id="trackModalTitle" class="text-lg font-extrabold text-white">Відстежити замовлення</h3>
                         <p class="text-xs text-slate-400">Перевірка статусу посилки та ТТН Нової Пошти</p>
                     </div>
                 </div>
-                <button type="button" onclick="closeTrackModal()" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white">
+                <button type="button" onclick="closeTrackModal()" aria-label="Закрити вікно відстеження" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
             <form onsubmit="handleTrackSearch(event)" class="flex gap-2">
-                <input 
-                    type="text" 
-                    id="trackOrderInput" 
-                    required 
-                    placeholder="Введіть номер (напр. #DB-1024)" 
+                <label for="trackOrderInput" class="sr-only">Номер замовлення</label>
+                <input
+                    type="text"
+                    id="trackOrderInput"
+                    required
+                    placeholder="Введіть номер (напр. #DB-1024)"
                     class="flex-1 bg-darkBg border border-darkBorder focus:border-neonCyan rounded-xl px-4 py-3 text-sm text-white uppercase outline-none"
                 >
                 <button type="submit" class="px-5 py-3 rounded-xl font-bold text-darkBg bg-neonCyan hover:opacity-90 transition-opacity text-sm">
@@ -1050,7 +1051,7 @@
     </div>
 
     <!-- 6. МОДАЛЬНЕ ВІКНО: КАБІНЕТ ДРОПШИПЕРА -->
-    <div id="adminModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm overflow-y-auto">
+    <div id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm overflow-y-auto">
         <div class="relative w-full max-w-2xl bg-darkCard border border-purple-500/40 rounded-3xl shadow-2xl overflow-hidden my-auto">
             <div class="flex items-center justify-between px-6 py-4 border-b border-darkBorder bg-white/[0.02]">
                 <div class="flex items-center gap-2.5">
@@ -1058,11 +1059,11 @@
                         <i data-lucide="sliders" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <h3 class="text-lg font-extrabold text-white">Кабінет дропшипера</h3>
+                        <h3 id="adminModalTitle" class="text-lg font-extrabold text-white">Кабінет дропшипера</h3>
                         <p class="text-xs text-slate-400">Каталог, замовлення клієнтів та експорт даних</p>
                     </div>
                 </div>
-                <button type="button" onclick="closeAdminModal()" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors">
+                <button type="button" onclick="closeAdminModal()" aria-label="Закрити кабінет дропшипера" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition-colors">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -1087,12 +1088,12 @@
             <form id="adminAddProductForm" class="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-medium text-slate-300 mb-1">Назва товару *</label>
+                        <label for="adminTitle" class="block text-xs font-medium text-slate-300 mb-1">Назва товару *</label>
                         <input type="text" id="adminTitle" required placeholder="Напр. Портативний проектор Mini LED"
                             class="w-full bg-darkBg border border-darkBorder focus:border-purple-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-slate-300 mb-1">Категорія *</label>
+                        <label for="adminCategory" class="block text-xs font-medium text-slate-300 mb-1">Категорія *</label>
                         <select id="adminCategory" class="w-full bg-darkBg border border-darkBorder focus:border-purple-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
                             <option value="electronics">Електроніка</option>
                             <option value="clothing">Одяг та стиль</option>
@@ -1104,17 +1105,17 @@
                 <div class="p-4 rounded-2xl bg-darkBg/90 border border-purple-500/25 space-y-3">
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
-                            <label class="block text-[11px] font-medium text-slate-400 mb-1">Ціна дропу (закупка), ₴ *</label>
+                            <label for="adminDropPrice" class="block text-[11px] font-medium text-slate-400 mb-1">Ціна дропу (закупка), ₴ *</label>
                             <input type="number" id="adminDropPrice" oninput="calculateAdminMargin()" required min="1" value="650"
                                 class="w-full bg-darkCard border border-darkBorder focus:border-purple-400 rounded-xl px-3 py-2 text-sm text-white outline-none">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-medium text-slate-400 mb-1">Ціна продажу на сайті, ₴ *</label>
+                            <label for="adminSellPrice" class="block text-[11px] font-medium text-slate-400 mb-1">Ціна продажу на сайті, ₴ *</label>
                             <input type="number" id="adminSellPrice" oninput="calculateAdminMargin()" required min="1" value="1150"
                                 class="w-full bg-darkCard border border-darkBorder focus:border-neonCyan rounded-xl px-3 py-2 text-sm text-white outline-none">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-medium text-slate-400 mb-1">Стара ціна (до знижки), ₴</label>
+                            <label for="adminOldPrice" class="block text-[11px] font-medium text-slate-400 mb-1">Стара ціна (до знижки), ₴</label>
                             <input type="number" id="adminOldPrice" min="1" value="1590"
                                 class="w-full bg-darkCard border border-darkBorder rounded-xl px-3 py-2 text-sm text-slate-300 outline-none">
                         </div>
@@ -1128,12 +1129,12 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-medium text-slate-300 mb-1">Посилання на фото (URL)</label>
+                        <label for="adminImage" class="block text-xs font-medium text-slate-300 mb-1">Посилання на фото (URL)</label>
                         <input type="url" id="adminImage" placeholder="https://images.unsplash.com/..."
                             class="w-full bg-darkBg border border-darkBorder focus:border-purple-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-slate-300 mb-1">Або завантажити фото з ПК (до 4 шт.)</label>
+                        <label for="adminFileInput" class="block text-xs font-medium text-slate-300 mb-1">Або завантажити фото з ПК (до 4 шт.)</label>
                         <input type="file" id="adminFileInput" accept="image/*" multiple onchange="handleAdminFilesSelect(this)"
                             class="w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-neonCyan/15 file:text-neonCyan hover:file:bg-neonCyan/25 cursor-pointer">
                     </div>
@@ -1143,24 +1144,24 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-medium text-slate-300 mb-1">Бейдж на картці</label>
+                        <label for="adminBadge" class="block text-xs font-medium text-slate-300 mb-1">Бейдж на картці</label>
                         <input type="text" id="adminBadge" placeholder="НОВИНКА ДРОПУ"
                             class="w-full bg-darkBg border border-darkBorder focus:border-purple-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-slate-300 mb-1">Варіанти (через кому)</label>
+                        <label for="adminVariants" class="block text-xs font-medium text-slate-300 mb-1">Варіанти (через кому)</label>
                         <input type="text" id="adminVariants" placeholder="Чорний, Білий або S, M, L"
                             class="w-full bg-darkBg border border-darkBorder focus:border-purple-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-medium text-slate-300 mb-1">Опис товару для покупців *</label>
+                    <label for="adminDesc" class="block text-xs font-medium text-slate-300 mb-1">Опис товару для покупців *</label>
                     <textarea id="adminDesc" required rows="2" placeholder="Коротко опишіть головні переваги товару..."
                         class="w-full bg-darkBg border border-darkBorder focus:border-purple-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"></textarea>
                 </div>
 
-                <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <label for="adminIsHit" class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
                     <input type="checkbox" id="adminIsHit" checked class="rounded border-darkBorder bg-darkBg text-neonCyan">
                     Показувати у вкладці «Хіти продажів»
                 </label>
@@ -1222,6 +1223,7 @@
                         Скопіювати код
                     </button>
                 </div>
+                <label for="adminExportArea" class="sr-only">Експортований JSON каталогу</label>
                 <textarea id="adminExportArea" rows="10" readonly
                     class="w-full p-3.5 rounded-xl bg-darkBg border border-darkBorder text-xs font-mono text-slate-200 focus:outline-none"></textarea>
             </div>
@@ -1229,7 +1231,7 @@
     </div>
 
     <!-- СПЛИВАЮЧЕ СПОВІЩЕННЯ (TOAST) -->
-    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-4 transition-all duration-300">
+    <div id="toast" role="status" aria-live="polite" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-4 transition-all duration-300">
         <div class="flex items-center gap-2.5 px-5 py-3 rounded-2xl bg-darkCard border border-neonCyan/60 shadow-neon-cyan text-sm font-semibold text-white">
             <i data-lucide="check-circle" class="w-4 h-4 text-neonCyan shrink-0"></i>
             <span id="toastMessage">Дію виконано!</span>
@@ -1237,8 +1239,8 @@
     </div>
 
     <!-- Модальне вікно для збільшення фото (Lightbox) -->
-    <div id="imageLightbox" onclick="closeLightbox()" class="fixed inset-0 z-[100] hidden bg-black/90 backdrop-blur-sm items-center justify-center p-4 cursor-zoom-out">
-        <button type="button" onclick="closeLightbox()" class="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xl font-bold">
+    <div id="imageLightbox" role="dialog" aria-modal="true" aria-label="Перегляд фото у великому розмірі" onclick="closeLightbox()" class="fixed inset-0 z-[100] hidden bg-black/90 backdrop-blur-sm items-center justify-center p-4 cursor-zoom-out">
+        <button type="button" onclick="closeLightbox()" aria-label="Закрити перегляд фото" class="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-xl font-bold">
             ✕
         </button>
         <img id="lightboxImg" src="" alt="Перегляд фото" onclick="event.stopPropagation()" class="max-w-full max-h-[90vh] rounded-2xl object-contain shadow-2xl cursor-default transition-transform duration-200">
@@ -1248,15 +1250,8 @@
     <!-- ПОВНОЦІННА JAVASCRIPT ЛОГІКА МАГАЗИНУ DAILYBOX                        -->
     <!-- ===================================================================== -->
     <script>
-        // =====================================================================
-        // 0. БЕЗПЕКА: КОНФІГУРАЦІЯ ПРОКСІ ТА САНІТИЗАЦІЯ ВВОДУ (XSS PROTECTION)
-        // =====================================================================
-        // ВАЖЛИВО ДЛЯ БЕЗПЕКИ:
-        // 1. Не зберігайте токен Telegram-бота (TG_BOT_TOKEN) у публічному HTML/JS!
-        //    Вкажіть URL вашого безпечного Cloudflare Worker / Google Apps Script проксі:
-        const ORDER_WEBHOOK_PROXY_URL = "https://script.google.com/macros/s/AKfycbxXTTffqY0EKYXzO1oilV3wwg2ry7xFF2OsS3dU9-aci3Bz7wVAr2CKdhtk-BMJqHxn/exec"; 
+        const ORDER_WEBHOOK_PROXY_URL = "https://script.google.com/macros/s/AKfycbxXTTffqY0EKYXzO1oilV3wwg2ry7xFF2OsS3dU9-aci3Bz7wVAr2CKdhtk-BMJqHxn/exec";
 
-        // 2. Універсальне екранування HTML для всіх полів, які виводяться через innerHTML
         function escapeHtml(str) {
             return String(str ?? '')
                 .replace(/&/g, '&amp;')
@@ -1266,7 +1261,6 @@
                 .replace(/'/g, '&#039;');
         }
 
-        // 3. Санітизація URL зображень і посилань (захист від javascript: URI)
         function sanitizeUrl(url, fallback = 'https://placehold.co/600x450/111520/00f0ff?text=DailyBox') {
             const raw = String(url ?? '').trim();
             if (!raw) return fallback;
@@ -1281,9 +1275,8 @@
             return fallback;
         }
 
-        // 1. БАЗА ТОВАРІВ ЗА ЗАМОВЧУВАННЯМ (ОЧИЩЕНО ВІД ТЕХНІЧНИХ ТЕГІВ)
+        // 1. БАЗА ТОВАРІВ ЗА ЗАМОВЧУВАННЯМ
         const defaultProducts = [
-            // --- ЕЛЕКТРОНІКА ---
             {
                 id: 240,
                 title: "Бездротовий тример для стрижки 6 в 1 VGR V-029 (Чорний / Сріблястий) з насадками",
@@ -1303,7 +1296,7 @@
                     "Леза: зносостійка нержавіюча сталь",
                     "Габарити тримера: 16,5 × 4 см",
                     "Комплектація: тример, 6 змінних робочих головок, 5 гребінців-насадок, підставка-органайзер, USB-кабель, щіточка, олія для лез, коробка",
-                    "Постачальник: Aveopt (артикул VGRV029)",
+                    "Артикул: VGRV029",
                     "Відправка по Україні"
                 ],
                 variantsLabel: "Ракурс / комплектація",
@@ -1348,7 +1341,7 @@
                     "Живлення та потужність: акумулятор 600 мА·год, потужність 5 Вт, зарядка через USB (DC 5V/1A)",
                     "Комплектація: машинка з дисплеєм, змінні головки, 4 насадки, кабель USB, щіточка та мастило",
                     "Габарити: підставка/органайзер 16 × 16 × 3 см, висота машинки 16 см",
-                    "Постачальник: Aveopt (артикул R4020)",
+                    "Артикул: R4020",
                     "Відправка по Україні"
                 ],
                 variantsLabel: "Ракурс / деталі",
@@ -1394,7 +1387,7 @@
                     "Пам'ять та зв'язок: підтримка microSD до 64 ГБ, хмарне сховище, вбудований мікрофон і динамік",
                     "Габарити: висота 139 мм, діаметр купола 89 мм, кріплення 78 мм",
                     "Комплектація: камера PTZ-D4, блок живлення, монтажний набір та інструкція",
-                    "Постачальник: Aveopt (артикул PTZD4)",
+                    "Артикул: PTZD4",
                     "Відправка по Україні"
                 ],
                 variantsLabel: "Ракурс / деталі",
@@ -1440,7 +1433,7 @@
                     "Живлення: від комплектної сонячної панелі з кабелем підключення",
                     "Функції: Wi-Fi підключення, нічна LED-підсвітка, датчик руху, двосторонній зв'язок",
                     "Комплектація: камера 822X, сонячна панель, кронштейн, кабель живлення, дюбелі та інструкція",
-                    "Постачальник: Aveopt (артикул 822X)",
+                    "Артикул: 822X",
                     "Відправка по Україні"
                 ],
                 variantsLabel: "Ракурс / деталі",
@@ -1517,7 +1510,7 @@
                     "Виходи: 2 × USB + Type-C (5V / 2.1A MAX)",
                     "Входи (3 в 1): Type-C / Micro-USB (5V / 2A)",
                     "Особливості: індикатор рівня заряду на корпусі, рельєфна верхня вставка",
-                    "Постачальник: Aveopt (артикул SZ31)",
+                    "Артикул: SZ31",
                     "Відправка по Україні"
                 ],
                 variantsLabel: "Ракурс / комплект",
@@ -1598,9 +1591,10 @@
                     "Панель керування зверху": "./7331893627_portativnaya-bluetooth-kolonka.jpg"
                 },
                 reviews: []
-            },
+            }
 
-            // --- ДЛЯ ДОМУ ТА ПОБУТУ ---
+      
+// --- ДЛЯ ДОМУ ТА ПОБУТУ ---
             {
                 id: 239,
                 title: "3D акриловий нічник-світильник Ведмедик із серцем з кількома підсвітками та пультом",
@@ -1698,7 +1692,7 @@
                 image: "./5190196629_svetilnik-nochnik-doska.jpg",
                 description: "Оригінальний LED-світильник та прозора акрилова дошка для нотаток і малюнків, яка підсвічується теплим затишним світлом. У комплекті йде білий крейдяний маркер із гумкою на ковпачку — написи легко стираються одним рухом, тож щодня можна залишати нові нагадування, побажання чи малюнки. Працює від USB та має 3 відтінки підсвічування.",
                 specs: [
-                    "Розміри акривої панелі: 12,5 × 17,5 см",
+                    "Розміри акрилової панелі: 12,5 × 17,5 см",
                     "Діаметр основи: 9,5 см",
                     "Живлення: від USB, 3 відтінки підсвічування",
                     "Комплектація: акрилова дошка, LED-підставка, крейдяний маркер із гумкою, подарункова коробка",
@@ -2516,8 +2510,7 @@
                 reviews: []
             }
         ];
-
-        // 2. СТАН ДОДАТКУ ТА LOCALSTORAGE (З ЗАХИЩЕНИМ ПАРСИНГОМ)
+     // 2. СТАН ДОДАТКУ ТА LOCALSTORAGE (З ЗАХИЩЕНИМ ПАРСИНГОМ)
         function safeJsonParse(key, fallback) {
             try {
                 const raw = localStorage.getItem(key);
@@ -2593,9 +2586,12 @@
         }
 
         // 4. ТАЙМЕР ЗВОРОТНОГО ВІДЛІКУ АКЦІЇ ДНЯ
+        let countdownIntervalId = null;
+
         function startCountdownTimer() {
+            if (countdownIntervalId) clearInterval(countdownIntervalId);
             let totalSeconds = 5 * 3600 + 42 * 60 + 19;
-            setInterval(() => {
+            countdownIntervalId = setInterval(() => {
                 if (totalSeconds <= 0) totalSeconds = 6 * 3600;
                 totalSeconds--;
                 const h = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
@@ -2611,425 +2607,433 @@
             }, 1000);
         }
 
-    
         function handleSearchDebounced(query) {
             clearTimeout(searchDebounceTimer);
             searchDebounceTimer = setTimeout(() => {
                 handleSearch(query);
             }, 150);
         }
-function filterCategory(category, options = {}) {
-    const { expandCatalog = true } = options;
-    currentCategory = category;
 
-    if (typeof isCatalogExpandedView !== 'undefined' && expandCatalog) {
-        isCatalogExpandedView = true;
-    }
-    if (typeof resetCatalogPagination === 'function') {
-        resetCatalogPagination();
-    }
+        function filterCategory(category, options = {}) {
+            const { expandCatalog = true } = options;
+            currentCategory = category;
 
-    document.querySelectorAll('.cat-btn').forEach(btn => {
-        if (btn.dataset.cat === category) {
-            btn.className = "cat-btn active shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg shadow-neon-mix";
-        } else {
-            btn.className = "cat-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-darkCard text-slate-300 border border-darkBorder hover:border-white/30 hover:text-white";
+            if (typeof isCatalogExpandedView !== 'undefined' && expandCatalog) {
+                isCatalogExpandedView = true;
+            }
+            if (typeof resetCatalogPagination === 'function') {
+                resetCatalogPagination();
+            }
+
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                if (btn.dataset.cat === category) {
+                    btn.className = "cat-btn active shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg shadow-neon-mix";
+                } else {
+                    btn.className = "cat-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-darkCard text-slate-300 border border-darkBorder hover:border-white/30 hover:text-white";
+                }
+            });
+
+            const subtitles = {
+                all: 'Показано всі актуальні пропозиції магазину',
+                hits: 'Найпопулярніші товари тижня за вибором наших покупців',
+                electronics: 'Категорія: Смарт-електроніка, аудіо та зарядні пристрої',
+                clothing: 'Категорія: Сучасний одяг, взуття та міські аксесуари',
+                home: 'Категорія: Корисні девайси для дому, кухні та затишку'
+            };
+            const subEl = document.getElementById('catalogSubtitle');
+            if (subEl) subEl.textContent = subtitles[category] || subtitles.all;
+
+            if (typeof updateCatalogCollapseButton === 'function') {
+                updateCatalogCollapseButton();
+            }
+
+            renderProducts();
         }
-    });
 
-    const subtitles = {
-        all: 'Показано всі актуальні пропозиції магазину',
-        hits: 'Найпопулярніші товари тижня за вибором наших покупців',
-        electronics: 'Категорія: Смарт-електроніка, аудіо та зарядні пристрої',
-        clothing: 'Категорія: Сучасний одяг, взуття та міські аксесуари',
-        home: 'Категорія: Корисні девайси для дому, кухні та затишку'
-    };
-    const subEl = document.getElementById('catalogSubtitle');
-    if (subEl) subEl.textContent = subtitles[category] || subtitles.all;
+        function handleSearch(query) {
+            currentSearch = String(query || '').trim().toLowerCase();
 
-    if (typeof updateCatalogCollapseButton === 'function') {
-        updateCatalogCollapseButton();
-    }
+            if (currentSearch && typeof isCatalogExpandedView !== 'undefined') {
+                isCatalogExpandedView = true;
+            }
+            if (typeof resetCatalogPagination === 'function') {
+                resetCatalogPagination();
+            }
+            if (typeof updateCatalogCollapseButton === 'function') {
+                updateCatalogCollapseButton();
+            }
 
-    renderProducts();
-}
-      function handleSearch(query) {
-    currentSearch = String(query || '').trim().toLowerCase();
+            renderProducts();
+        }
 
-    if (currentSearch && typeof isCatalogExpandedView !== 'undefined') {
-        isCatalogExpandedView = true;
-    }
-    if (typeof resetCatalogPagination === 'function') {
-        resetCatalogPagination();
-    }
-    if (typeof updateCatalogCollapseButton === 'function') {
-        updateCatalogCollapseButton();
-    }
+        function handleSort(sortValue) {
+            currentSort = sortValue;
 
-    renderProducts();
-}
-function handleSort(sortValue) {
-    currentSort = sortValue;
+            if (typeof resetCatalogPagination === 'function') {
+                resetCatalogPagination();
+            }
 
-    if (typeof resetCatalogPagination === 'function') {
-        resetCatalogPagination();
-    }
+            renderProducts();
+        }
 
-    renderProducts();
-}
-function resetAllFilters() {
-    currentCategory = 'all';
-    currentSearch = '';
-    currentSort = 'popular';
+        function resetAllFilters() {
+            currentCategory = 'all';
+            currentSearch = '';
+            currentSort = 'popular';
 
-    if (typeof resetCatalogPagination === 'function') {
-        resetCatalogPagination();
-    }
+            if (typeof resetCatalogPagination === 'function') {
+                resetCatalogPagination();
+            }
 
-    const desktopInput = document.getElementById('searchInputDesktop');
-    const mobileInput = document.getElementById('searchInputMobile');
-    const clearBtn = document.getElementById('clearSearchDesktop');
-    const sortSelect = document.getElementById('sortSelect');
+            const desktopInput = document.getElementById('searchInputDesktop');
+            const mobileInput = document.getElementById('searchInputMobile');
+            const clearBtn = document.getElementById('clearSearchDesktop');
+            const sortSelect = document.getElementById('sortSelect');
 
-    if (desktopInput) desktopInput.value = '';
-    if (mobileInput) mobileInput.value = '';
-    if (clearBtn) clearBtn.classList.add('hidden');
-    if (sortSelect) sortSelect.value = 'popular';
+            if (desktopInput) desktopInput.value = '';
+            if (mobileInput) mobileInput.value = '';
+            if (clearBtn) clearBtn.classList.add('hidden');
+            if (sortSelect) sortSelect.value = 'popular';
 
-    filterCategory('all', { expandCatalog: true });
-}
+            filterCategory('all', { expandCatalog: true });
+        }
+
         function getDiscountPercent(p) {
             if (!p.oldPrice || p.oldPrice <= p.price) return 0;
             return Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100);
         }
-const CATALOG_PAGE_SIZE = 8;
-let isCatalogExpandedView = false;
-let categoryCurrentPage = {
-    electronics: 1,
-    clothing: 1,
-    home: 1
-};
 
-function resetCatalogPagination() {
-    categoryCurrentPage = {
-        electronics: 1,
-        clothing: 1,
-        home: 1
-    };
-}
+        const CATALOG_PAGE_SIZE = 8;
+        let isCatalogExpandedView = false;
+        let categoryCurrentPage = {
+            electronics: 1,
+            clothing: 1,
+            home: 1
+        };
 
-function goToCategoryPage(catKey, pageNum, totalPages, shouldScroll = false) {
-    const safePage = Math.min(Math.max(1, Number(pageNum) || 1), Math.max(1, Number(totalPages) || 1));
-    categoryCurrentPage[catKey] = safePage;
-    renderProducts();
+        function resetCatalogPagination() {
+            categoryCurrentPage = {
+                electronics: 1,
+                clothing: 1,
+                home: 1
+            };
+        }
 
-    if (shouldScroll) {
-        const secEl = document.getElementById(`cat-section-${catKey}`);
-        if (secEl) secEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-}
+        function goToCategoryPage(catKey, pageNum, totalPages, shouldScroll = false) {
+            const safePage = Math.min(Math.max(1, Number(pageNum) || 1), Math.max(1, Number(totalPages) || 1));
+            categoryCurrentPage[catKey] = safePage;
+            renderProducts();
 
-function buildPaginationControls(catKey, currentPage, totalPages) {
-    if (totalPages <= 1) return '';
+            if (shouldScroll) {
+                const secEl = document.getElementById(`cat-section-${catKey}`);
+                if (secEl) secEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
 
-    const pages = [];
-    for (let p = 1; p <= totalPages; p++) {
-        const isActive = p === currentPage;
-        pages.push(`
-            <button
-                type="button"
-                onclick="goToCategoryPage('${catKey}', ${p}, ${totalPages}, true)"
-                class="min-w-[36px] h-9 px-3 rounded-xl text-xs font-extrabold border transition-all cursor-pointer ${
-                    isActive
-                        ? 'bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg border-transparent shadow-neon-mix'
-                        : 'bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border-white/10'
-                }"
-            >
-                ${p}
-            </button>
-        `);
-    }
+        function buildPaginationControls(catKey, currentPage, totalPages) {
+            if (totalPages <= 1) return '';
 
-    return `
-        <div class="flex flex-wrap items-center justify-center gap-2 pt-3">
-            <button
-                type="button"
-                ${currentPage <= 1 ? 'disabled' : ''}
-                onclick="goToCategoryPage('${catKey}', ${currentPage - 1}, ${totalPages}, true)"
-                class="h-9 px-3.5 rounded-xl text-xs font-bold border border-white/10 bg-white/5 text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer"
-            >
-                ← Назад
-            </button>
+            const pages = [];
+            for (let p = 1; p <= totalPages; p++) {
+                const isActive = p === currentPage;
+                pages.push(`
+                    <button
+                        type="button"
+                        onclick="goToCategoryPage('${catKey}', ${p}, ${totalPages}, true)"
+                        class="min-w-[36px] h-9 px-3 rounded-xl text-xs font-extrabold border transition-all cursor-pointer ${
+                            isActive
+                                ? 'bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg border-transparent shadow-neon-mix'
+                                : 'bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border-white/10'
+                        }"
+                    >
+                        ${p}
+                    </button>
+                `);
+            }
 
-            <div class="flex flex-wrap items-center gap-1.5">
-                ${pages.join('')}
-            </div>
+            return `
+                <div class="flex flex-wrap items-center justify-center gap-2 pt-3">
+                    <button
+                        type="button"
+                        ${currentPage <= 1 ? 'disabled' : ''}
+                        onclick="goToCategoryPage('${catKey}', ${currentPage - 1}, ${totalPages}, true)"
+                        class="h-9 px-3.5 rounded-xl text-xs font-bold border border-white/10 bg-white/5 text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer"
+                    >
+                        ← Назад
+                    </button>
 
-            <button
-                type="button"
-                ${currentPage >= totalPages ? 'disabled' : ''}
-                onclick="goToCategoryPage('${catKey}', ${currentPage + 1}, ${totalPages}, true)"
-                class="h-9 px-3.5 rounded-xl text-xs font-bold border border-white/10 bg-white/5 text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer"
-            >
-                Далі →
-            </button>
-        </div>
-    `;
-}
-function renderProducts() {
-    const catalogSections = document.getElementById('catalogSections');
-    const emptyState = document.getElementById('emptyState');
-    const countBadge = document.getElementById('productCountBadge');
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        ${pages.join('')}
+                    </div>
 
-    if (typeof window.handleImgError !== 'function') {
-        window.handleImgError = function(img) {
-            const retries = Number(img.dataset.retries || 0);
-            if (retries < 2) {
-                img.dataset.retries = String(retries + 1);
-                const rawSrc = img.dataset.rawSrc || img.src;
-                const sep = rawSrc.includes('?') ? '&' : '?';
-                setTimeout(() => {
-                    img.src = `${rawSrc}${sep}_r=${retries + 1}_${Date.now()}`;
-                }, 350 * (retries + 1));
+                    <button
+                        type="button"
+                        ${currentPage >= totalPages ? 'disabled' : ''}
+                        onclick="goToCategoryPage('${catKey}', ${currentPage + 1}, ${totalPages}, true)"
+                        class="h-9 px-3.5 rounded-xl text-xs font-bold border border-white/10 bg-white/5 text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer"
+                    >
+                        Далі →
+                    </button>
+                </div>
+            `;
+        }
+
+        function renderProducts() {
+            const catalogSections = document.getElementById('catalogSections');
+            const emptyState = document.getElementById('emptyState');
+            const countBadge = document.getElementById('productCountBadge');
+
+            if (typeof window.handleImgError !== 'function') {
+                window.handleImgError = function(img) {
+                    const retries = Number(img.dataset.retries || 0);
+                    if (retries < 2) {
+                        img.dataset.retries = String(retries + 1);
+                        const rawSrc = img.dataset.rawSrc || img.src;
+                        const sep = rawSrc.includes('?') ? '&' : '?';
+                        setTimeout(() => {
+                            img.src = `${rawSrc}${sep}_r=${retries + 1}_${Date.now()}`;
+                        }, 350 * (retries + 1));
+                        return;
+                    }
+
+                    img.onerror = null;
+                    if (img.parentElement) img.parentElement.classList.remove('animate-pulse');
+                    img.classList.remove('opacity-0');
+                    img.src = 'https://placehold.co/600x450/111520/00f0ff?text=DailyBox';
+                };
+            }
+
+            const isAllCategoriesWithoutQuery = (!currentCategory || currentCategory === 'all') && !currentSearch;
+            if (isAllCategoriesWithoutQuery && !isCatalogExpandedView) {
+                if (countBadge) countBadge.textContent = `${products.length} товарів`;
+                if (catalogSections) catalogSections.classList.add('hidden');
+                if (emptyState) emptyState.classList.add('hidden');
                 return;
             }
 
-            img.onerror = null;
-            if (img.parentElement) img.parentElement.classList.remove('animate-pulse');
-            img.classList.remove('opacity-0');
-            img.src = 'https://placehold.co/600x450/111520/00f0ff?text=DailyBox';
-        };
-    }
+            const filtered = products.filter(p => {
+                const matchCat = !currentCategory ||
+                                 currentCategory === 'all' ||
+                                 (currentCategory === 'hits' && p.isHit) ||
+                                 p.category === currentCategory;
+                if (!matchCat) return false;
+                if (!currentSearch) return true;
 
-    const isAllCategoriesWithoutQuery = (!currentCategory || currentCategory === 'all') && !currentSearch;
-    if (isAllCategoriesWithoutQuery && !isCatalogExpandedView) {
-        if (countBadge) countBadge.textContent = `${products.length} товарів`;
-        if (catalogSections) catalogSections.classList.add('hidden');
-        if (emptyState) emptyState.classList.add('hidden');
-        return;
-    }
+                const q = currentSearch;
+                return String(p.title || '').toLowerCase().includes(q) ||
+                       String(p.description || '').toLowerCase().includes(q) ||
+                       String(p.categoryLabel || '').toLowerCase().includes(q);
+            });
 
-    const filtered = products.filter(p => {
-        const matchCat = !currentCategory ||
-                         currentCategory === 'all' ||
-                         (currentCategory === 'hits' && p.isHit) ||
-                         p.category === currentCategory;
-        if (!matchCat) return false;
-        if (!currentSearch) return true;
-
-        const q = currentSearch;
-        return String(p.title || '').toLowerCase().includes(q) ||
-               String(p.description || '').toLowerCase().includes(q) ||
-               String(p.categoryLabel || '').toLowerCase().includes(q);
-    });
-
-    if (currentSort === 'price-asc') {
-        filtered.sort((a, b) => Number(a.price) - Number(b.price));
-    } else if (currentSort === 'price-desc') {
-        filtered.sort((a, b) => Number(b.price) - Number(a.price));
-    } else if (currentSort === 'discount') {
-        filtered.sort((a, b) => getDiscountPercent(b) - getDiscountPercent(a));
-    }
-
-    if (countBadge) countBadge.textContent = `${filtered.length} товарів`;
-
-    if (filtered.length === 0) {
-        if (catalogSections) catalogSections.classList.add('hidden');
-        if (emptyState) {
-            emptyState.classList.remove('hidden');
-            if (typeof lucide !== 'undefined') {
-                lucide.createIcons({ root: emptyState });
+            if (currentSort === 'price-asc') {
+                filtered.sort((a, b) => Number(a.price) - Number(b.price));
+            } else if (currentSort === 'price-desc') {
+                filtered.sort((a, b) => Number(b.price) - Number(a.price));
+            } else if (currentSort === 'discount') {
+                filtered.sort((a, b) => getDiscountPercent(b) - getDiscountPercent(a));
             }
-        }
-        return;
-    }
 
-    if (emptyState) emptyState.classList.add('hidden');
-    if (catalogSections) catalogSections.classList.remove('hidden');
+            if (countBadge) countBadge.textContent = `${filtered.length} товарів`;
 
-    const grouped = {
-        electronics: [],
-        clothing: [],
-        home: []
-    };
+            if (filtered.length === 0) {
+                if (catalogSections) catalogSections.classList.add('hidden');
+                if (emptyState) {
+                    emptyState.classList.remove('hidden');
+                    if (typeof lucide !== 'undefined') {
+                        lucide.createIcons({ root: emptyState });
+                    }
+                }
+                return;
+            }
 
-    for (let i = 0; i < filtered.length; i++) {
-        const p = filtered[i];
-        const catKey = String(p.category || '').toLowerCase();
-        if (grouped[catKey]) {
-            grouped[catKey].push(p);
-        }
-    }
+            if (emptyState) emptyState.classList.add('hidden');
+            if (catalogSections) catalogSections.classList.remove('hidden');
 
-    const sectionOrder = ['electronics', 'clothing', 'home'];
-    let activeCatKey = null;
+            const grouped = {
+                electronics: [],
+                clothing: [],
+                home: []
+            };
 
-    if (['electronics', 'clothing', 'home'].includes(String(currentCategory || '').toLowerCase())) {
-        const chosen = String(currentCategory).toLowerCase();
-        if ((grouped[chosen] || []).length > 0) {
-            activeCatKey = chosen;
-        }
-    }
+            for (let i = 0; i < filtered.length; i++) {
+                const p = filtered[i];
+                const catKey = String(p.category || '').toLowerCase();
+                if (grouped[catKey]) {
+                    grouped[catKey].push(p);
+                }
+            }
 
-    if (!activeCatKey) {
-        activeCatKey = sectionOrder.find(key => (grouped[key] || []).length > 0) || null;
-    }
+            const sectionOrder = ['electronics', 'clothing', 'home'];
+            let activeCatKey = null;
 
-    const favSet = new Set(wishlist.map(w => String(w)));
+            if (['electronics', 'clothing', 'home'].includes(String(currentCategory || '').toLowerCase())) {
+                const chosen = String(currentCategory).toLowerCase();
+                if ((grouped[chosen] || []).length > 0) {
+                    activeCatKey = chosen;
+                }
+            }
 
-    const buildCard = (product) => {
-        const disc = getDiscountPercent(product);
-        const isFav = favSet.has(String(product.id));
-        const safeIdArg = JSON.stringify(String(product.firestoreId || product.id));
-        const safeImg = escapeHtml(sanitizeUrl(product.image));
-        const safeTitle = escapeHtml(product.title);
-        const safeBadge = escapeHtml(product.badge || 'ХІТ');
-        const safeCatLabel = escapeHtml(product.categoryLabel || '');
-        const safeDesc = escapeHtml(product.description || '');
+            if (!activeCatKey) {
+                activeCatKey = sectionOrder.find(key => (grouped[key] || []).length > 0) || null;
+            }
 
-        return `
-        <article class="group relative flex flex-col bg-darkCard border border-darkBorder hover:border-neonCyan/50 rounded-3xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-neon-mix">
-           <div class="relative aspect-[4/3] overflow-hidden bg-slate-900 animate-pulse cursor-pointer" onclick='openQuickView(${safeIdArg})'>
-    <img 
-        src="${safeImg}" 
-        data-raw-src="${safeImg}"
-        alt="${safeTitle}" 
-        decoding="async"
-        fetchpriority="auto"
-        onload="this.parentElement.classList.remove('animate-pulse'); this.classList.remove('opacity-0');"
-        onerror="window.handleImgError(this)"
-        class="w-full h-full object-cover opacity-0 transition-opacity duration-300 group-hover:scale-105"
-    >
-    <div class="absolute inset-0 bg-gradient-to-t from-darkCard via-transparent to-transparent opacity-65"></div>
+            const favSet = new Set(wishlist.map(w => String(w)));
 
-    <div class="absolute top-3 left-3 flex flex-wrap gap-1.5 pr-10">
-        <span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-darkBg/85 backdrop-blur-md text-neonCyan border border-neonCyan/30">
-            ${safeBadge}
-        </span>
-        ${disc > 0 ? `
-            <span class="px-2 py-1 rounded-lg text-[10px] font-extrabold bg-neonMagenta text-white shadow-neon-magenta">
-                -${disc}%
-            </span>
-        ` : ''}
-    </div>
+            const buildCard = (product) => {
+                const disc = getDiscountPercent(product);
+                const isFav = favSet.has(String(product.id)) || (product.firestoreId && favSet.has(String(product.firestoreId)));
+                const safeIdArg = JSON.stringify(String(product.firestoreId || product.id));
+                const safeImg = escapeHtml(sanitizeUrl(product.image));
+                const safeTitle = escapeHtml(product.title);
+                const safeBadge = escapeHtml(product.badge || 'ХІТ');
+                const safeCatLabel = escapeHtml(product.categoryLabel || '');
+                const safeDesc = escapeHtml(product.description || '');
 
-    <button 
-        type="button"
-        onclick='event.stopPropagation(); toggleWishlist(${safeIdArg})' 
-        class="absolute top-3 right-3 w-9 h-9 rounded-xl bg-darkBg/80 backdrop-blur-md border border-white/10 flex items-center justify-center transition-all hover:scale-110 ${isFav ? 'text-neonMagenta border-neonMagenta/50' : 'text-slate-300 hover:text-white'}"
-        title="${isFav ? 'Прибрати з обраного' : 'Додати в обране'}"
-    >
-        <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-neonMagenta' : ''}"></i>
-    </button>
-</div>
-            <div class="flex-1 flex flex-col justify-between p-4 sm:p-5 space-y-4">
-                <div class="space-y-1.5">
-                    <div class="flex items-center justify-between text-[11px] text-slate-400">
-                        <span>${safeCatLabel}</span>
-                        ${product.oldPrice ? `<span class="line-through text-slate-500">${Number(product.oldPrice)} ₴</span>` : ''}
+                return `
+                <article class="group relative flex flex-col bg-darkCard border border-darkBorder hover:border-neonCyan/50 rounded-3xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-neon-mix">
+                   <div class="relative aspect-[4/3] overflow-hidden bg-slate-900 animate-pulse cursor-pointer" onclick='openQuickView(${safeIdArg})'>
+                    <img 
+                        src="${safeImg}" 
+                        data-raw-src="${safeImg}"
+                        alt="${safeTitle}" 
+                        decoding="async"
+                        fetchpriority="auto"
+                        onload="this.parentElement.classList.remove('animate-pulse'); this.classList.remove('opacity-0');"
+                        onerror="window.handleImgError(this)"
+                        class="w-full h-full object-cover opacity-0 transition-opacity duration-300 group-hover:scale-105"
+                    >
+                    <div class="absolute inset-0 bg-gradient-to-t from-darkCard via-transparent to-transparent opacity-65"></div>
+
+                    <div class="absolute top-3 left-3 flex flex-wrap gap-1.5 pr-10">
+                        <span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-darkBg/85 backdrop-blur-md text-neonCyan border border-neonCyan/30">
+                            ${safeBadge}
+                        </span>
+                        ${disc > 0 ? `
+                            <span class="px-2 py-1 rounded-lg text-[10px] font-extrabold bg-neonMagenta text-white shadow-neon-magenta">
+                                -${disc}%
+                            </span>
+                        ` : ''}
                     </div>
-                    <h4 onclick='openQuickView(${safeIdArg})' class="font-bold text-white text-sm sm:text-base leading-snug line-clamp-2 cursor-pointer group-hover:text-neonCyan transition-colors">
-                        ${safeTitle}
-                    </h4>
-                    <p class="text-xs text-slate-400 line-clamp-2">
-                        ${safeDesc}
-                    </p>
-                </div>
 
-                <div class="pt-3 border-t border-white/5 flex items-center justify-between gap-2">
-                    <div>
-                        <span class="text-lg sm:text-xl font-black text-white">${Number(product.price)} ₴</span>
-                    </div>
                     <button 
                         type="button"
-                        onclick='addToCart(${safeIdArg})' 
-                        class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg font-extrabold text-xs hover:opacity-95 transition-all shadow-neon-mix flex items-center gap-1.5 shrink-0"
+                        onclick='event.stopPropagation(); toggleWishlist(${safeIdArg})' 
+                        class="absolute top-3 right-3 w-9 h-9 rounded-xl bg-darkBg/80 backdrop-blur-md border border-white/10 flex items-center justify-center transition-all hover:scale-110 ${isFav ? 'text-neonMagenta border-neonMagenta/50' : 'text-slate-300 hover:text-white'}"
+                        title="${isFav ? 'Прибрати з обраного' : 'Додати в обране'}"
                     >
-                        <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i>
-                        <span>У кошик</span>
+                        <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-neonMagenta' : ''}"></i>
                     </button>
                 </div>
-            </div>
-        </article>
-        `;
-    };
+                    <div class="flex-1 flex flex-col justify-between p-4 sm:p-5 space-y-4">
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between text-[11px] text-slate-400">
+                                <span>${safeCatLabel}</span>
+                                ${product.oldPrice ? `<span class="line-through text-slate-500">${Number(product.oldPrice)} ₴</span>` : ''}
+                            </div>
+                            <h4 onclick='openQuickView(${safeIdArg})' class="font-bold text-white text-sm sm:text-base leading-snug line-clamp-2 cursor-pointer group-hover:text-neonCyan transition-colors">
+                                ${safeTitle}
+                            </h4>
+                            <p class="text-xs text-slate-400 line-clamp-2">
+                                ${safeDesc}
+                            </p>
+                        </div>
 
-    const sections = [
-        { key: 'electronics', sectionId: 'cat-section-electronics', gridId: 'grid-electronics', countId: 'count-electronics' },
-        { key: 'clothing',    sectionId: 'cat-section-clothing',    gridId: 'grid-clothing',    countId: 'count-clothing' },
-        { key: 'home',        sectionId: 'cat-section-home',        gridId: 'grid-home',        countId: 'count-home' }
-    ];
+                        <div class="pt-3 border-t border-white/5 flex items-center justify-between gap-2">
+                            <div>
+                                <span class="text-lg sm:text-xl font-black text-white">${Number(product.price)} ₴</span>
+                            </div>
+                            <button 
+                                type="button"
+                                onclick='addToCart(${safeIdArg})' 
+                                class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-neonCyan to-neonMagenta text-darkBg font-extrabold text-xs hover:opacity-95 transition-all shadow-neon-mix flex items-center gap-1.5 shrink-0"
+                            >
+                                <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i>
+                                <span>У кошик</span>
+                            </button>
+                        </div>
+                    </div>
+                </article>
+                `;
+            };
 
-    sections.forEach(sec => {
-        const items = grouped[sec.key] || [];
-        const sectionEl = document.getElementById(sec.sectionId);
-        const gridEl = document.getElementById(sec.gridId);
-        const countEl = document.getElementById(sec.countId);
+            const sections = [
+                { key: 'electronics', sectionId: 'cat-section-electronics', gridId: 'grid-electronics', countId: 'count-electronics' },
+                { key: 'clothing',    sectionId: 'cat-section-clothing',    gridId: 'grid-clothing',    countId: 'count-clothing' },
+                { key: 'home',        sectionId: 'cat-section-home',        gridId: 'grid-home',        countId: 'count-home' }
+            ];
 
-        if (countEl) countEl.textContent = `${items.length}`;
-        if (!sectionEl || !gridEl) return;
+            sections.forEach(sec => {
+                const items = grouped[sec.key] || [];
+                const sectionEl = document.getElementById(sec.sectionId);
+                const gridEl = document.getElementById(sec.gridId);
+                const countEl = document.getElementById(sec.countId);
 
-        let pagerEl = document.getElementById(`pager-${sec.key}`);
-        if (!pagerEl) {
-            pagerEl = document.createElement('div');
-            pagerEl.id = `pager-${sec.key}`;
-            sectionEl.appendChild(pagerEl);
+                if (countEl) countEl.textContent = `${items.length}`;
+                if (!sectionEl || !gridEl) return;
+
+                let pagerEl = document.getElementById(`pager-${sec.key}`);
+                if (!pagerEl) {
+                    pagerEl = document.createElement('div');
+                    pagerEl.id = `pager-${sec.key}`;
+                    sectionEl.appendChild(pagerEl);
+                }
+
+                if (sec.key !== activeCatKey || items.length === 0) {
+                    sectionEl.classList.add('hidden');
+                    if (gridEl.innerHTML !== '') gridEl.innerHTML = '';
+                    pagerEl.innerHTML = '';
+                    return;
+                }
+
+                sectionEl.classList.remove('hidden');
+
+                const totalPages = Math.max(1, Math.ceil(items.length / CATALOG_PAGE_SIZE));
+                const currentPage = Math.min(Math.max(1, categoryCurrentPage[sec.key] || 1), totalPages);
+                categoryCurrentPage[sec.key] = currentPage;
+
+                const startIdx = (currentPage - 1) * CATALOG_PAGE_SIZE;
+                const pageItems = items.slice(startIdx, startIdx + CATALOG_PAGE_SIZE);
+
+                gridEl.innerHTML = pageItems.map(buildCard).join('');
+                pagerEl.innerHTML = buildPaginationControls(sec.key, currentPage, totalPages);
+            });
+
+            if (typeof lucide !== 'undefined' && catalogSections) {
+                lucide.createIcons({ root: catalogSections });
+            }
         }
 
-        if (sec.key !== activeCatKey || items.length === 0) {
-            sectionEl.classList.add('hidden');
-            if (gridEl.innerHTML !== '') gridEl.innerHTML = '';
-            pagerEl.innerHTML = '';
-            return;
+        function getProductGalleryItems(product) {
+            const items = [];
+            const seenSrc = new Set();
+
+            const addItem = (src, label) => {
+                const safeSrc = sanitizeUrl(src, '');
+                if (safeSrc && !seenSrc.has(safeSrc)) {
+                    seenSrc.add(safeSrc);
+                    items.push({ label, src: safeSrc });
+                }
+            };
+
+            if (product.image) {
+                addItem(product.image, (product.variants && product.variants[0]) || "Фото 1");
+            }
+
+            if (Array.isArray(product.gallery)) {
+                product.gallery.forEach((src, idx) => {
+                    addItem(src, (product.variants && product.variants[idx]) || `Фото ${idx + 1}`);
+                });
+            }
+
+            if (product.variantImages && typeof product.variantImages === "object") {
+                Object.entries(product.variantImages).forEach(([label, src]) => {
+                    addItem(src, label);
+                });
+            }
+
+            return items;
         }
 
-        sectionEl.classList.remove('hidden');
-
-        const totalPages = Math.max(1, Math.ceil(items.length / CATALOG_PAGE_SIZE));
-        const currentPage = Math.min(Math.max(1, categoryCurrentPage[sec.key] || 1), totalPages);
-        categoryCurrentPage[sec.key] = currentPage;
-
-        const startIdx = (currentPage - 1) * CATALOG_PAGE_SIZE;
-        const pageItems = items.slice(startIdx, startIdx + CATALOG_PAGE_SIZE);
-
-        gridEl.innerHTML = pageItems.map(buildCard).join('');
-        pagerEl.innerHTML = buildPaginationControls(sec.key, currentPage, totalPages);
-    });
-
-    if (typeof lucide !== 'undefined' && catalogSections) {
-        lucide.createIcons({ root: catalogSections });
-    }
-}
-function getProductGalleryItems(product) {
-    const items = [];
-    const seenSrc = new Set();
-
-    const addItem = (src, label) => {
-        const safeSrc = sanitizeUrl(src, '');
-        if (safeSrc && !seenSrc.has(safeSrc)) {
-            seenSrc.add(safeSrc);
-            items.push({ label, src: safeSrc });
-        }
-    };
-
-    if (product.image) {
-        addItem(product.image, (product.variants && product.variants[0]) || "Фото 1");
-    }
-
-    if (Array.isArray(product.gallery)) {
-        product.gallery.forEach((src, idx) => {
-            addItem(src, (product.variants && product.variants[idx]) || `Фото ${idx + 1}`);
-        });
-    }
-
-    if (product.variantImages && typeof product.variantImages === "object") {
-        Object.entries(product.variantImages).forEach(([label, src]) => {
-            addItem(src, label);
-        });
-    }
-
-    return items;
-}
         const DAILYBOX_REVIEWS_KEY = 'dailybox_custom_reviews_v1';
 
         function getSavedReviewsMap() {
@@ -3146,7 +3150,7 @@ function getProductGalleryItems(product) {
                         >
                             <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
                             <span>Збільшити</span>
-                            </button>
+                        </button>
                     </div>
                     ${galleryItems.length > 1 ? `
                         <div class="p-3 bg-darkBg/90 border-t border-white/10 flex items-center gap-2 overflow-x-auto" id="quickViewThumbs">
@@ -3417,7 +3421,9 @@ function getProductGalleryItems(product) {
 
         function openWishlistModal() {
             const container = document.getElementById('wishlistContent');
-            const favProducts = products.filter(p => wishlist.some(w => String(w) === String(p.id)));
+            const favProducts = products.filter(p =>
+                wishlist.some(w => String(w) === String(p.id) || (p.firestoreId && String(w) === String(p.firestoreId)))
+            );
 
             if (favProducts.length === 0) {
                 container.innerHTML = `
@@ -3429,7 +3435,7 @@ function getProductGalleryItems(product) {
                 `;
             } else {
                 container.innerHTML = favProducts.map(p => {
-                    const safeIdArg = JSON.stringify(String(p.id));
+                    const safeIdArg = JSON.stringify(String(p.firestoreId || p.id));
                     return `
                         <div class="flex items-center gap-3.5 p-3 rounded-2xl bg-darkBg border border-white/10">
                             <img src="${escapeHtml(sanitizeUrl(p.image))}" alt="${escapeHtml(p.title)}" class="w-16 h-16 rounded-xl object-cover shrink-0">
@@ -3704,19 +3710,20 @@ function getProductGalleryItems(product) {
         }
 
         // БЕЗПЕЧНА ВІДПРАВКА ЗАМОВЛЕННЯ ЧЕРЕЗ СЕРВЕРНИЙ ПРОКСІ (БЕЗ ВІДКРИТОГО ТОКЕНА В КОДІ)
-       async function sendOrderNotification(order) {
-    if (!ORDER_WEBHOOK_PROXY_URL) {
-        return;
-    }
-    await fetch(ORDER_WEBHOOK_PROXY_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: {
-            "Content-Type": "text/plain;charset=utf-8"
-        },
-        body: JSON.stringify(order)
-    });
-}
+        async function sendOrderNotification(order) {
+            if (!ORDER_WEBHOOK_PROXY_URL) {
+                return;
+            }
+            await fetch(ORDER_WEBHOOK_PROXY_URL, {
+                method: "POST",
+                mode: "no-cors",
+                headers: {
+                    "Content-Type": "text/plain;charset=utf-8"
+                },
+                body: JSON.stringify(order)
+            });
+        }
+
         const CUSTOMER_PROFILE_KEY = "dailybox_customer_profile_v1";
         let isSubmittingOrder = false;
 
@@ -4042,9 +4049,23 @@ function getProductGalleryItems(product) {
                 if (submitBtnText) submitBtnText.textContent = "Підтвердити замовлення";
             }
         }
-
-        // 9. ВІДСТЕЖЕННЯ ЗАМОВЛЕННЯ (TRACK ORDER MODAL + FIRESTORE SYNC)
+      // 9. ВІДСТЕЖЕННЯ ЗАМОВЛЕННЯ (TRACK ORDER MODAL + FIRESTORE SYNC)
         const FIRESTORE_RUN_QUERY_URL = "https://firestore.googleapis.com/v1/projects/dailybox-shop/databases/(default)/documents:runQuery";
+        const ORDER_STATUS_OPTIONS = [
+            "Нове замовлення",
+            "Прийнято в обробку • Готується до відправки",
+            "Підтверджено",
+            "Відправлено Новою Поштою",
+            "Виконано",
+            "Скасовано"
+        ];
+        const TRACK_QUICK_STATUSES = [
+            "Прийнято в обробку",
+            "Відправлено Новою Поштою",
+            "У дорозі до відділення",
+            "Отримано клієнтом"
+        ];
+
         let trackAutoRefreshTimer = null;
         let lastTrackedSnapshot = { id: "", status: "", ttn: "" };
 
@@ -4156,8 +4177,7 @@ function getProductGalleryItems(product) {
             return null;
         }
 
-        async function patchOrderInFirestore(orderObj, fieldsToPatch, fallbackId = "") {
-            const docId = resolveFirestoreDocId(orderObj, fallbackId);
+        async function patchOrderDocumentById(docId, fieldsToPatch) {
             if (!docId) {
                 throw new Error("Не знайдено ID документа замовлення у Firestore");
             }
@@ -4184,6 +4204,11 @@ function getProductGalleryItems(product) {
                 throw new Error(`Firestore PATCH (${res.status}): ${errText || "не вдалося оновити замовлення"}`);
             }
             return docId;
+        }
+
+        async function patchOrderInFirestore(orderObj, fieldsToPatch, fallbackId = "") {
+            const docId = resolveFirestoreDocId(orderObj, fallbackId);
+            return patchOrderDocumentById(docId, fieldsToPatch);
         }
 
         function syncOrderStateEverywhere(orderId, patchObj, firestoreId = null) {
@@ -4215,102 +4240,113 @@ function getProductGalleryItems(product) {
             }
         }
 
-        function openTrackModal(prefillId = '') {
-            const modal = document.getElementById('trackModal');
-            const input = document.getElementById('trackOrderInput');
-            const hints = document.getElementById('recentOrdersHints');
-            const resultBox = document.getElementById('trackResultBox');
+        function openTrackModal(prefillId = "") {
+            const modal = document.getElementById("trackModal");
+            const input = document.getElementById("trackOrderInput");
+            const hints = document.getElementById("recentOrdersHints");
+            const resultBox = document.getElementById("trackResultBox");
 
             stopTrackAutoRefresh();
-            if (resultBox) resultBox.classList.add('hidden');
+            if (resultBox) resultBox.classList.add("hidden");
 
             if (hints) {
                 if (Array.isArray(orders) && orders.length > 0) {
-                    hints.innerHTML = `Ваші останні замовлення: ` + orders.slice(0, 3).map(o => {
+                    hints.innerHTML = "Ваші останні замовлення: " + orders.slice(0, 3).map(o => {
                         const safeId = escapeHtml(o.id);
                         return `<button type="button" onclick='searchOrderById(${JSON.stringify(String(o.id))})' class="font-mono text-neonCyan underline hover:text-white mr-2">#${safeId}</button>`;
-                    }).join('');
+                    }).join("");
                 } else {
                     hints.innerHTML = `<span class="text-slate-400">Введіть номер замовлення (напр. DB-1234) або номер ТТН.</span>`;
                 }
             }
 
             if (prefillId) {
-                const cleanPrefill = String(prefillId).replace(/^#/, '').trim();
-                if (input) input.value = cleanPrefill.toUpperCase().startsWith('DB-') ? `#${cleanPrefill.toUpperCase()}` : cleanPrefill;
+                const cleanPrefill = String(prefillId).replace(/^#/, "").trim();
+                if (input) {
+                    input.value = cleanPrefill.toUpperCase().startsWith("DB-") ? `#${cleanPrefill.toUpperCase()}` : cleanPrefill;
+                }
                 searchOrderById(cleanPrefill);
             } else if (input) {
-                input.value = Array.isArray(orders) && orders.length > 0 ? `#${orders[0].id}` : '';
+                input.value = Array.isArray(orders) && orders.length > 0 ? `#${orders[0].id}` : "";
             }
 
             if (modal) {
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
+                modal.classList.remove("hidden");
+                modal.classList.add("flex");
             }
-            if (typeof lucide !== 'undefined') lucide.createIcons();
+            if (typeof lucide !== "undefined") lucide.createIcons();
         }
 
         function closeTrackModal() {
             stopTrackAutoRefresh();
-            const modal = document.getElementById('trackModal');
+            const modal = document.getElementById("trackModal");
             if (!modal) return;
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
         }
 
         function handleTrackSearch(e) {
             e.preventDefault();
-            const input = document.getElementById('trackOrderInput');
-            const raw = input ? input.value.trim() : '';
-            searchOrderById(raw);
+            const input = document.getElementById("trackOrderInput");
+            searchOrderById(input ? input.value.trim() : "");
         }
 
-        function copyTrackingNumber(ttn) {
-            if (!ttn) return;
-            const text = String(ttn).trim();
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(text).then(() => {
-                    showToast(`ТТН ${text} скопійовано`);
-                }).catch(() => {
-                    fallbackCopyText(text, `ТТН ${text} скопійовано`);
-                });
-            } else {
-                fallbackCopyText(text, `ТТН ${text} скопійовано`);
-            }
-        }
-
-        function fallbackCopyText(text, msg = 'Скопійовано!') {
-            const temp = document.createElement('textarea');
+        function fallbackCopyText(text, msg = "Скопійовано!") {
+            const temp = document.createElement("textarea");
             temp.value = text;
-            temp.setAttribute('readonly', '');
-            temp.style.position = 'absolute';
-            temp.style.left = '-9999px';
+            temp.setAttribute("readonly", "");
+            temp.style.position = "absolute";
+            temp.style.left = "-9999px";
             document.body.appendChild(temp);
             temp.select();
             try {
-                document.execCommand('copy');
+                document.execCommand("copy");
                 showToast(msg);
             } catch (_) {}
             document.body.removeChild(temp);
         }
 
-        // РЕЖИМ ВЛАСНИКА ПЕРЕВІРЯЄТЬСЯ ЧЕРЕЗ РЕАЛЬНУ АВТОРИЗАЦІЮ FIREBASE (БЕЗ ХАРДКОД-ПАРОЛІВ В КОДІ)
+        function copyToClipboardWithToast(text, toastMsg) {
+            if (!text) return;
+            const clean = String(text).trim();
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(clean)
+                    .then(() => showToast(toastMsg))
+                    .catch(() => fallbackCopyText(clean, toastMsg));
+            } else {
+                fallbackCopyText(clean, toastMsg);
+            }
+        }
+
+        function copyTrackingNumber(ttn) {
+            if (!ttn) return;
+            const clean = String(ttn).trim();
+            copyToClipboardWithToast(clean, `ТТН ${clean} скопійовано`);
+        }
+
+        // РЕЖИМ ВЛАСНИКА ПЕРЕВІРЯЄТЬСЯ ЧЕРЕЗ РЕАЛЬНУ АВТОРИЗАЦІЮ FIREBASE
         function isOwnerModeActive() {
             const session = getSavedAuthSession();
             return Boolean(session?.idToken && session?.expiresAt && Date.now() < session.expiresAt);
         }
 
+        function refreshTrackAfterOwnerAuthChange(orderId) {
+            syncOwnerUiVisibility();
+            if (orderId) {
+                searchOrderById(orderId);
+                return;
+            }
+            const trackInput = document.getElementById("trackOrderInput");
+            if (trackInput && trackInput.value.trim()) {
+                searchOrderById(trackInput.value.trim());
+            }
+        }
+
         async function unlockOwnerModeFromModal(orderId) {
             try {
                 await getValidOwnerIdToken(true);
-                syncOwnerUiVisibility();
                 showToast("Режим власника активовано через Firebase");
-                if (orderId) {
-                    searchOrderById(orderId);
-                } else {
-                    const trackInput = document.getElementById("trackOrderInput");
-                    if (trackInput && trackInput.value.trim()) searchOrderById(trackInput.value.trim());
-                }
+                refreshTrackAfterOwnerAuthChange(orderId);
             } catch (err) {
                 showToast("Вхід не виконано: " + err.message);
             }
@@ -4318,99 +4354,93 @@ function getProductGalleryItems(product) {
 
         function lockOwnerMode(orderId) {
             try { localStorage.removeItem(FIREBASE_AUTH_SESSION_KEY); } catch (_) {}
-            syncOwnerUiVisibility();
             showToast("Вихід із режиму власника виконано");
-            if (orderId) {
-                searchOrderById(orderId);
-            } else {
-                const trackInput = document.getElementById("trackOrderInput");
-                if (trackInput && trackInput.value.trim()) searchOrderById(trackInput.value.trim());
-            }
+            refreshTrackAfterOwnerAuthChange(orderId);
         }
 
         function findCachedOrder(orderId) {
-            const clean = String(orderId || '').replace(/^#/, '').toUpperCase();
-            const localMatch = (Array.isArray(orders) ? orders : []).find(o => String(o.id || o.orderNumber || '').toUpperCase() === clean);
-            const cloudMatch = (Array.isArray(adminOrders) ? adminOrders : []).find(o => String(o.orderNumber || o.id || '').toUpperCase() === clean);
+            const clean = String(orderId || "").replace(/^#/, "").toUpperCase();
+            const localMatch = (Array.isArray(orders) ? orders : []).find(o => String(o.id || o.orderNumber || "").toUpperCase() === clean);
+            const cloudMatch = (Array.isArray(adminOrders) ? adminOrders : []).find(o => String(o.orderNumber || o.id || "").toUpperCase() === clean);
             return { localMatch, cloudMatch };
         }
 
-        async function updateOrderStatus(orderId, newStatus) {
-            const cleanId = String(orderId || '').replace(/^#/, '').toUpperCase();
+        async function mutateOrderField(orderId, patchObj, successMessage, errorPrefix) {
+            const cleanId = String(orderId || "").replace(/^#/, "").toUpperCase();
             let { localMatch, cloudMatch } = findCachedOrder(cleanId);
             if (!cloudMatch?.firestoreId) {
-                cloudMatch = await queryOrderFromFirestore(cleanId, '');
+                cloudMatch = await queryOrderFromFirestore(cleanId, "");
             }
 
             try {
                 const targetObj = cloudMatch || localMatch || { id: cleanId, orderNumber: cleanId };
-                const savedDocId = await patchOrderInFirestore(targetObj, { status: newStatus }, cleanId);
-                syncOrderStateEverywhere(cleanId, { status: newStatus }, savedDocId);
-                lastTrackedSnapshot = { id: cleanId, status: newStatus, ttn: targetObj.ttn || "" };
+                const savedDocId = await patchOrderInFirestore(targetObj, patchObj, cleanId);
+                syncOrderStateEverywhere(cleanId, patchObj, savedDocId);
+
+                const nextSnapshot = {
+                    id: cleanId,
+                    status: Object.prototype.hasOwnProperty.call(patchObj, "status") ? patchObj.status : (targetObj.status || ""),
+                    ttn: Object.prototype.hasOwnProperty.call(patchObj, "ttn") ? patchObj.ttn : (targetObj.ttn || "")
+                };
+                lastTrackedSnapshot = nextSnapshot;
+
                 await searchOrderById(cleanId, { silent: true });
-                showToast(`Статус #${cleanId} збережено у базі: ${newStatus}`);
+                showToast(successMessage);
             } catch (err) {
                 console.error(err);
-                showToast("Помилка оновлення статусу: " + err.message);
+                showToast(`${errorPrefix}: ${err.message}`);
             }
         }
 
-        async function resetOrderTtn(orderId) {
-            const cleanId = String(orderId || '').replace(/^#/, '').toUpperCase();
-            let { localMatch, cloudMatch } = findCachedOrder(cleanId);
-            if (!cloudMatch?.firestoreId) {
-                cloudMatch = await queryOrderFromFirestore(cleanId, '');
-            }
-
-            try {
-                const targetObj = cloudMatch || localMatch || { id: cleanId, orderNumber: cleanId };
-                const savedDocId = await patchOrderInFirestore(targetObj, { ttn: "" }, cleanId);
-                syncOrderStateEverywhere(cleanId, { ttn: "" }, savedDocId);
-                lastTrackedSnapshot = { id: cleanId, status: targetObj.status || "", ttn: "" };
-                await searchOrderById(cleanId, { silent: true });
-                showToast(`ТТН для #${cleanId} скинуто у базі`);
-            } catch (err) {
-                console.error(err);
-                showToast("Помилка скидання ТТН: " + err.message);
-            }
+        function updateOrderStatus(orderId, newStatus) {
+            const cleanId = String(orderId || "").replace(/^#/, "").toUpperCase();
+            return mutateOrderField(
+                cleanId,
+                { status: newStatus },
+                `Статус #${cleanId} збережено у базі: ${newStatus}`,
+                "Помилка оновлення статусу"
+            );
         }
 
-        async function setCustomOrderTtn(orderId) {
-            const cleanId = String(orderId || '').replace(/^#/, '').toUpperCase();
-            let { localMatch, cloudMatch } = findCachedOrder(cleanId);
-            if (!cloudMatch?.firestoreId) {
-                cloudMatch = await queryOrderFromFirestore(cleanId, '');
-            }
+        function resetOrderTtn(orderId) {
+            const cleanId = String(orderId || "").replace(/^#/, "").toUpperCase();
+            return mutateOrderField(
+                cleanId,
+                { ttn: "" },
+                `ТТН для #${cleanId} скинуто у базі`,
+                "Помилка скидання ТТН"
+            );
+        }
 
+        function setCustomOrderTtn(orderId) {
+            const cleanId = String(orderId || "").replace(/^#/, "").toUpperCase();
             const input = document.getElementById(`ttnEditInput_${cleanId}`);
-            const cleaned = input ? input.value.replace(/\D/g, '').slice(0, 14) : '';
+            const cleaned = input ? input.value.replace(/\D/g, "").slice(0, 14) : "";
+            const msg = cleaned ? `Нову ТТН ${cleaned} збережено у базі` : `ТТН для #${cleanId} очищено у базі`;
+            return mutateOrderField(cleanId, { ttn: cleaned }, msg, "Помилка збереження ТТН");
+        }
 
-            try {
-                const targetObj = cloudMatch || localMatch || { id: cleanId, orderNumber: cleanId };
-                const savedDocId = await patchOrderInFirestore(targetObj, { ttn: cleaned }, cleanId);
-                syncOrderStateEverywhere(cleanId, { ttn: cleaned }, savedDocId);
-                lastTrackedSnapshot = { id: cleanId, status: targetObj.status || "", ttn: cleaned };
-                await searchOrderById(cleanId, { silent: true });
-                showToast(cleaned ? `Нову ТТН ${cleaned} збережено у базі` : `ТТН для #${cleanId} очищено у базі`);
-            } catch (err) {
-                console.error(err);
-                showToast("Помилка збереження ТТН: " + err.message);
-            }
+        function getOrderProgressStep(status, ttn) {
+            const statusStr = String(status || "").toLowerCase();
+            if (statusStr.includes("отриман") || statusStr.includes("виконан")) return 4;
+            if (statusStr.includes("дороз") || statusStr.includes("відділенн")) return 3;
+            if (statusStr.includes("відправлен") || (ttn && !statusStr.includes("прийнят"))) return 2;
+            return 1;
         }
 
         async function searchOrderById(query, options = {}) {
             const { silent = false, manualRefresh = false } = options;
-            const rawQuery = String(query || '').trim();
-            const cleanId = rawQuery.replace(/^#/, '').toUpperCase();
-            const cleanTtn = rawQuery.replace(/\D/g, '');
-            const input = document.getElementById('trackOrderInput');
-            const resultBox = document.getElementById('trackResultBox');
+            const rawQuery = String(query || "").trim();
+            const cleanId = rawQuery.replace(/^#/, "").toUpperCase();
+            const cleanTtn = rawQuery.replace(/\D/g, "");
+            const input = document.getElementById("trackOrderInput");
+            const resultBox = document.getElementById("trackResultBox");
 
             if (!resultBox) return;
 
             if (!cleanId) {
                 stopTrackAutoRefresh();
-                resultBox.classList.remove('hidden');
+                resultBox.classList.remove("hidden");
                 resultBox.innerHTML = `
                     <p class="text-sm text-amber-400 font-semibold">Введіть номер замовлення або ТТН для пошуку.</p>
                     <p class="text-xs text-slate-400">Наприклад: <span class="font-mono text-slate-200">#DB-1024</span> або 14-значний номер накладної.</p>
@@ -4419,10 +4449,10 @@ function getProductGalleryItems(product) {
             }
 
             if (input && !silent) {
-                input.value = cleanId.startsWith('DB-') ? `#${cleanId}` : rawQuery;
+                input.value = cleanId.startsWith("DB-") ? `#${cleanId}` : rawQuery;
             }
 
-            resultBox.classList.remove('hidden');
+            resultBox.classList.remove("hidden");
             if (!silent) {
                 resultBox.innerHTML = `<p class="text-xs text-slate-400">Пошук замовлення у базі...</p>`;
             }
@@ -4435,14 +4465,14 @@ function getProductGalleryItems(product) {
                     ...(Array.isArray(orders) ? orders : [])
                 ];
                 const rawFound = combined.find(o => {
-                    const idVal = String(o.orderNumber || o.id || '').toUpperCase();
-                    const ttnDigits = String(o.ttn || '').replace(/\D/g, '');
+                    const idVal = String(o.orderNumber || o.id || "").toUpperCase();
+                    const ttnDigits = String(o.ttn || "").replace(/\D/g, "");
                     return idVal === cleanId || (cleanTtn.length >= 6 && ttnDigits === cleanTtn);
                 });
                 found = normalizeTrackedOrder(rawFound);
-            } else {
-                const localIdx = (Array.isArray(orders) ? orders : []).findIndex(
-                    o => String(o.id || o.orderNumber || '').toUpperCase() === String(found.id || '').toUpperCase()
+            } else if (Array.isArray(orders)) {
+                const localIdx = orders.findIndex(
+                    o => String(o.id || o.orderNumber || "").toUpperCase() === String(found.id || "").toUpperCase()
                 );
                 if (localIdx !== -1) {
                     orders[localIdx].status = found.status;
@@ -4462,30 +4492,19 @@ function getProductGalleryItems(product) {
             }
 
             if (silent && lastTrackedSnapshot.id === found.id) {
-                const statusChanged = lastTrackedSnapshot.status !== found.status;
-                const ttnChanged = lastTrackedSnapshot.ttn !== found.ttn;
-                if (statusChanged || ttnChanged) {
+                if (lastTrackedSnapshot.status !== found.status || lastTrackedSnapshot.ttn !== found.ttn) {
                     showToast(`Статус #${found.id} оновлено: ${found.status}`);
                 }
             }
             lastTrackedSnapshot = { id: found.id, status: found.status, ttn: found.ttn };
             startTrackAutoRefresh(found.id);
 
-            const statusStr = String(found.status || '').toLowerCase();
-            let progressStep = 1;
-            if (statusStr.includes('отриман') || statusStr.includes('виконан')) {
-                progressStep = 4;
-            } else if (statusStr.includes('дороз') || statusStr.includes('відділенн')) {
-                progressStep = 3;
-            } else if (statusStr.includes('відправлен') || (found.ttn && !statusStr.includes('прийнят'))) {
-                progressStep = 2;
-            }
-
+            const progressStep = getOrderProgressStep(found.status, found.ttn);
             const statusSteps = [
-                { step: 1, label: 'Прийнято' },
-                { step: 2, label: 'Відправлено' },
-                { step: 3, label: 'У дорозі' },
-                { step: 4, label: 'Отримано' }
+                { step: 1, label: "Прийнято" },
+                { step: 2, label: "Відправлено" },
+                { step: 3, label: "У дорозі" },
+                { step: 4, label: "Отримано" }
             ];
 
             const progressHtml = `
@@ -4494,11 +4513,11 @@ function getProductGalleryItems(product) {
                         const active = s.step <= progressStep;
                         return `
                             <div class="space-y-1">
-                                <div class="h-1.5 rounded-full ${active ? 'bg-neonCyan' : 'bg-white/10'}"></div>
-                                <p class="text-[10px] text-center font-semibold ${active ? 'text-neonCyan' : 'text-slate-500'}">${s.label}</p>
+                                <div class="h-1.5 rounded-full ${active ? "bg-neonCyan" : "bg-white/10"}"></div>
+                                <p class="text-[10px] text-center font-semibold ${active ? "text-neonCyan" : "text-slate-500"}">${s.label}</p>
                             </div>
                         `;
-                    }).join('')}
+                    }).join("")}
                 </div>
             `;
 
@@ -4507,12 +4526,12 @@ function getProductGalleryItems(product) {
                     <p class="text-[11px] font-bold text-slate-400">Товари у замовленні:</p>
                     ${found.items.map(it => `
                         <div class="flex justify-between text-xs text-slate-300">
-                            <span class="truncate pr-2">• ${escapeHtml(it.title)} (${escapeHtml(it.variant || 'Стандарт')}) × ${Number(it.qty || 1)}</span>
-                            <span class="font-semibold text-white shrink-0">${((Number(it.price) || 0) * (Number(it.qty) || 1)).toLocaleString('uk-UA')} ₴</span>
+                            <span class="truncate pr-2">• ${escapeHtml(it.title)} (${escapeHtml(it.variant || "Стандарт")}) × ${Number(it.qty || 1)}</span>
+                            <span class="font-semibold text-white shrink-0">${((Number(it.price) || 0) * (Number(it.qty) || 1)).toLocaleString("uk-UA")} ₴</span>
                         </div>
-                    `).join('')}
+                    `).join("")}
                    </div>`
-                : '';
+                : "";
 
             const ownerUnlocked = isOwnerModeActive();
             const safeFoundId = escapeHtml(found.id);
@@ -4540,13 +4559,6 @@ function getProductGalleryItems(product) {
                         ТТН буде додано після відправки посилки.
                    </div>`;
 
-            const quickStatuses = [
-                'Прийнято в обробку',
-                'Відправлено Новою Поштою',
-                'У дорозі до відділення',
-                'Отримано клієнтом'
-            ];
-
             const adminHtml = ownerUnlocked
                 ? `<div class="mt-3 pt-3 border-t border-purple-500/30 space-y-2.5">
                         <div class="flex items-center justify-between">
@@ -4556,12 +4568,12 @@ function getProductGalleryItems(product) {
                             </button>
                         </div>
                         <div class="grid grid-cols-2 gap-1.5">
-                            ${quickStatuses.map(st => `
+                            ${TRACK_QUICK_STATUSES.map(st => `
                                 <button type="button" onclick='updateOrderStatus(${safeFoundIdArg}, ${JSON.stringify(st)})'
-                                    class="px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors text-left truncate ${found.status === st ? 'bg-purple-500/25 border-purple-400 text-white' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'}">
+                                    class="px-2 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors text-left truncate ${found.status === st ? "bg-purple-500/25 border-purple-400 text-white" : "bg-white/5 border-white/10 text-slate-300 hover:bg-white/10"}">
                                     ${escapeHtml(st)}
                                 </button>
-                            `).join('')}
+                            `).join("")}
                         </div>
                         <div class="flex items-center gap-1.5 pt-1">
                             <input type="text" id="ttnEditInput_${safeFoundId}" value="${safeTtn}" placeholder="Введіть ТТН (14 цифр)"
@@ -4600,7 +4612,7 @@ function getProductGalleryItems(product) {
                 <div class="space-y-1.5 text-xs text-slate-300 pt-1">
                     <div class="flex justify-between gap-2"><span class="text-slate-400">Отримувач:</span> <span class="text-white font-semibold text-right">${escapeHtml(found.customer)}</span></div>
                     <div class="flex justify-between gap-2"><span class="text-slate-400">Доставка:</span> <span class="text-white text-right">${escapeHtml(found.fullAddress)}</span></div>
-                    <div class="flex justify-between gap-2"><span class="text-slate-400">Сума:</span> <span class="text-neonCyan font-bold">${found.total.toLocaleString('uk-UA')} ₴</span></div>
+                    <div class="flex justify-between gap-2"><span class="text-slate-400">Сума:</span> <span class="text-neonCyan font-bold">${found.total.toLocaleString("uk-UA")} ₴</span></div>
                     ${ttnHtml}
                 </div>
                 ${itemsHtml}
@@ -4622,6 +4634,11 @@ function getProductGalleryItems(product) {
         let adminOrders = [];
         let adminUploadedImages = [];
         let editingProductId = null;
+
+        function syncAdminOrdersCount() {
+            const countEl = document.getElementById("adminOrdersCount");
+            if (countEl) countEl.textContent = String(adminOrders.length);
+        }
 
         function getSavedAuthSession() {
             return safeJsonParse(FIREBASE_AUTH_SESSION_KEY, null);
@@ -4659,7 +4676,7 @@ function getProductGalleryItems(product) {
         }
 
         async function getValidOwnerIdToken(interactive = true) {
-            let session = getSavedAuthSession();
+            const session = getSavedAuthSession();
 
             if (session && session.idToken && session.expiresAt && Date.now() < session.expiresAt) {
                 return session.idToken;
@@ -4680,7 +4697,7 @@ function getProductGalleryItems(product) {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     email: OWNER_EMAIL,
-                    password: password,
+                    password,
                     returnSecureToken: true
                 })
             });
@@ -4695,8 +4712,7 @@ function getProductGalleryItems(product) {
                 throw new Error("Цей акаунт не має прав власника.");
             }
 
-            const saved = saveAuthSession(json);
-            return saved.idToken;
+            return saveAuthSession(json).idToken;
         }
 
         function toFirestoreValue(val) {
@@ -4759,27 +4775,29 @@ function getProductGalleryItems(product) {
                 reviews: Array.isArray(data.reviews) ? data.reviews : []
             };
         }
-async function loadProductsFromFirestore() {
-    try {
-        const res = await fetch(`${FIRESTORE_PRODUCTS_URL}?pageSize=100`);
-        if (!res.ok) return;
-        const json = await res.json();
-        const docs = Array.isArray(json.documents) ? json.documents : [];
-        const cloudProducts = docs
-            .map(firestoreDocToProduct)
-            .filter(Boolean)
-            .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
 
-        if (cloudProducts.length > 0) {
-            customProducts = cloudProducts;
-            products = [...customProducts, ...defaultProducts];
-            if (typeof saveState === 'function') saveState();
-            if (typeof renderProducts === 'function') renderProducts();
+        async function loadProductsFromFirestore() {
+            try {
+                const res = await fetch(`${FIRESTORE_PRODUCTS_URL}?pageSize=100`);
+                if (!res.ok) return;
+                const json = await res.json();
+                const docs = Array.isArray(json.documents) ? json.documents : [];
+                const cloudProducts = docs
+                    .map(firestoreDocToProduct)
+                    .filter(Boolean)
+                    .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+
+                if (cloudProducts.length > 0) {
+                    customProducts = cloudProducts;
+                    products = [...customProducts, ...defaultProducts];
+                    if (typeof saveState === "function") saveState();
+                    if (typeof renderProducts === "function") renderProducts();
+                }
+            } catch (err) {
+                console.warn("Firestore load warning:", err);
+            }
         }
-    } catch (err) {
-        console.warn("Firestore load warning:", err);
-    }
-}
+
         async function saveProductToFirestore(product, idToken) {
             const docId = String(product.firestoreId || product.id || `prod_${Date.now()}`);
             const payloadObj = { ...product, id: docId, firestoreId: docId, createdAt: product.createdAt || Date.now() };
@@ -4873,8 +4891,7 @@ async function loadProductsFromFirestore() {
                 .filter(Boolean)
                 .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
 
-            const countEl = document.getElementById("adminOrdersCount");
-            if (countEl) countEl.textContent = String(adminOrders.length);
+            syncAdminOrdersCount();
             return adminOrders;
         }
 
@@ -4888,13 +4905,14 @@ async function loadProductsFromFirestore() {
             }
 
             listEl.innerHTML = adminOrders.map(ord => {
-                const safeDocId = escapeHtml(ord.firestoreId);
                 const safeDocIdArg = JSON.stringify(String(ord.firestoreId));
                 const safeOrderNum = escapeHtml(ord.orderNumber);
                 const dt = ord.createdAt ? new Date(Number(ord.createdAt)).toLocaleString("uk-UA") : "";
-                const itemsHtml = ord.items.map(it =>
-                    `<li class="text-xs text-slate-300">• ${escapeHtml(it.title)} (${escapeHtml(it.variant || "Стандарт")}) × ${Number(it.qty || 1)} — <strong>${Number(it.price || 0) * Number(it.qty || 1)} ₴</strong></li>`
-                ).join("");
+                const itemsHtml = ord.items.map(it => {
+                    const qty = Number(it.qty || 1);
+                    const sum = (Number(it.price) || 0) * qty;
+                    return `<li class="text-xs text-slate-300">• ${escapeHtml(it.title)} (${escapeHtml(it.variant || "Стандарт")}) × ${qty} — <strong>${sum} ₴</strong></li>`;
+                }).join("");
 
                 return `
                     <div class="p-4 rounded-2xl bg-darkBg border border-white/10 space-y-2.5">
@@ -4915,7 +4933,7 @@ async function loadProductsFromFirestore() {
                         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/5">
                             <select onchange='changeAdminOrderStatus(${safeDocIdArg}, this.value)'
                                 class="bg-darkCard border border-darkBorder rounded-xl px-2.5 py-1.5 text-xs text-white outline-none">
-                                ${["Нове замовлення", "Прийнято в обробку • Готується до відправки", "Підтверджено", "Відправлено Новою Поштою", "Виконано", "Скасовано"].map(st =>
+                                ${ORDER_STATUS_OPTIONS.map(st =>
                                     `<option value="${escapeHtml(st)}" ${ord.status === st ? "selected" : ""}>${escapeHtml(st)}</option>`
                                 ).join("")}
                             </select>
@@ -4943,18 +4961,7 @@ async function loadProductsFromFirestore() {
 
         async function changeAdminOrderStatus(docId, newStatus) {
             try {
-                const token = await getValidOwnerIdToken(true);
-                const res = await fetch(`${FIRESTORE_ORDERS_URL}/${encodeURIComponent(docId)}?updateMask.fieldPaths=status`, {
-                    method: "PATCH",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Authorization": `Bearer ${token}`
-                    },
-                    body: JSON.stringify({
-                        fields: { status: toFirestoreValue(newStatus) }
-                    })
-                });
-                if (!res.ok) throw new Error("Не вдалося оновити статус");
+                await patchOrderDocumentById(docId, { status: newStatus });
                 const target = adminOrders.find(o => o.firestoreId === docId);
                 if (target) target.status = newStatus;
                 showToast("Статус замовлення оновлено");
@@ -4973,8 +4980,7 @@ async function loadProductsFromFirestore() {
                 });
                 if (!res.ok && res.status !== 404) throw new Error("Не вдалося видалити замовлення");
                 adminOrders = adminOrders.filter(o => o.firestoreId !== docId);
-                const countEl = document.getElementById("adminOrdersCount");
-                if (countEl) countEl.textContent = String(adminOrders.length);
+                syncAdminOrdersCount();
                 renderAdminOrdersList();
                 showToast("Замовлення видалено");
             } catch (err) {
@@ -4992,8 +4998,10 @@ async function loadProductsFromFirestore() {
         async function openAdminModal() {
             try {
                 const token = await getValidOwnerIdToken(true);
-                await loadProductsFromFirestore();
-                await loadOrdersFromFirestore(token);
+                await Promise.all([
+                    loadProductsFromFirestore(),
+                    loadOrdersFromFirestore(token)
+                ]);
                 renderAdminOrdersList();
 
                 const modal = document.getElementById("adminModal");
@@ -5325,9 +5333,9 @@ async function loadProductsFromFirestore() {
             if (!confirm("Видалити всі власноруч додані товари з Firestore?")) return;
             try {
                 const token = await getValidOwnerIdToken(true);
-                for (const item of customProducts) {
-                    await deleteProductFromFirestore(String(item.firestoreId || item.id), token);
-                }
+                await Promise.all(
+                    customProducts.map(item => deleteProductFromFirestore(String(item.firestoreId || item.id), token))
+                );
                 customProducts = [];
                 products = [...defaultProducts];
                 saveState();
@@ -5348,68 +5356,61 @@ async function loadProductsFromFirestore() {
 
         function copyAdminExportCode() {
             const area = document.getElementById("adminExportArea");
-            if (!area || !area.value.trim()) {
+            if (!area) return;
+            if (!area.value.trim()) {
                 exportAdminCatalogAsJson("custom");
             }
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(area.value).then(() => {
-                    showToast("Код каталогу скопійовано у буфер обміну!");
-                }).catch(() => fallbackCopyText(area.value, "Код каталогу скопійовано!"));
-            } else {
-                fallbackCopyText(area.value, "Код каталогу скопійовано!");
-            }
+            copyToClipboardWithToast(area.value, "Код каталогу скопійовано у буфер обміну!");
         }
 
         // 11. ДОПОМІЖНІ ФУНКЦІЇ (FAQ, TOAST, LIGHTBOX, ПЕРЕМИКАННЯ СТОРІНОК)
         function toggleFaq(index) {
-            const contents = document.querySelectorAll('.faq-content');
-            const icons = document.querySelectorAll('.faq-icon');
+            const contents = document.querySelectorAll(".faq-content");
+            const icons = document.querySelectorAll(".faq-icon");
 
             contents.forEach((el, idx) => {
-                if (idx === index) {
-                    el.classList.toggle('hidden');
-                    if (icons[idx]) icons[idx].classList.toggle('rotate-180');
-                } else {
-                    el.classList.add('hidden');
-                    if (icons[idx]) icons[idx].classList.remove('rotate-180');
+                const isTarget = idx === index;
+                el.classList.toggle("hidden", !isTarget ? true : !el.classList.contains("hidden"));
+                if (icons[idx]) {
+                    icons[idx].classList.toggle("rotate-180", isTarget ? !el.classList.contains("hidden") : false);
                 }
             });
         }
 
-        let toastTimeout;
+        let toastTimeout = null;
         function showToast(message) {
-            const toast = document.getElementById('toast');
-            const msgEl = document.getElementById('toastMessage');
+            const toast = document.getElementById("toast");
+            const msgEl = document.getElementById("toastMessage");
             if (!toast || !msgEl) return;
             msgEl.textContent = message;
 
-            toast.classList.remove('opacity-0', 'translate-y-4');
+            toast.classList.remove("opacity-0", "translate-y-4");
             clearTimeout(toastTimeout);
             toastTimeout = setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-4');
+                toast.classList.add("opacity-0", "translate-y-4");
             }, 3000);
         }
 
         function openLightbox(imgSrc) {
-            const modal = document.getElementById('imageLightbox');
-            const img = document.getElementById('lightboxImg');
+            const modal = document.getElementById("imageLightbox");
+            const img = document.getElementById("lightboxImg");
             if (!modal || !img || !imgSrc) return;
             img.src = sanitizeUrl(imgSrc);
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
         }
 
         function closeLightbox() {
-            const modal = document.getElementById('imageLightbox');
-            const img = document.getElementById('lightboxImg');
+            const modal = document.getElementById("imageLightbox");
+            const img = document.getElementById("lightboxImg");
             if (!modal) return;
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            if (img) img.src = '';
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            if (img) img.src = "";
         }
 
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
                 closeLightbox();
                 closeQuickView();
                 closeWishlistModal();
@@ -5419,30 +5420,30 @@ async function loadProductsFromFirestore() {
         });
 
         function navigateToPage(pageName) {
-            const allowedPages = ['catalog', 'delivery', 'contacts'];
-            const target = allowedPages.includes(pageName) ? pageName : 'catalog';
+            const allowedPages = ["catalog", "delivery", "contacts"];
+            const target = allowedPages.includes(pageName) ? pageName : "catalog";
 
-            document.querySelectorAll('.app-page').forEach(section => {
-                section.classList.add('hidden');
+            document.querySelectorAll(".app-page").forEach(section => {
+                section.classList.add("hidden");
             });
 
-            const activeSection = document.getElementById('page-' + target);
+            const activeSection = document.getElementById("page-" + target);
             if (activeSection) {
-                activeSection.classList.remove('hidden');
+                activeSection.classList.remove("hidden");
             }
 
-            document.querySelectorAll('[data-page-btn]').forEach(btn => {
+            document.querySelectorAll("[data-page-btn]").forEach(btn => {
                 const isActive = btn.dataset.pageBtn === target;
-                btn.classList.toggle('bg-neonCyan', isActive);
-                btn.classList.toggle('text-darkBg', isActive);
-                btn.classList.toggle('text-slate-300', !isActive);
+                btn.classList.toggle("bg-neonCyan", isActive);
+                btn.classList.toggle("text-darkBg", isActive);
+                btn.classList.toggle("text-slate-300", !isActive);
             });
 
             if (history.replaceState) {
-                history.replaceState(null, '', target === 'catalog' ? '#' : '#' + target);
+                history.replaceState(null, "", target === "catalog" ? "#" : "#" + target);
             }
 
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            window.scrollTo({ top: 0, behavior: "smooth" });
         }
     </script>
 </body>
