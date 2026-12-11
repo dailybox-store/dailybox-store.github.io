@@ -597,7 +597,7 @@
     </main>
 </body>
 </html>
-        <!-- СТОРІНКА 2: ДОСТАВКА ТА ОПЛАТА -->
+    <!-- СТОРІНКА 2: ДОСТАВКА ТА ОПЛАТА -->
         <section id="page-delivery" class="app-page hidden max-w-5xl mx-auto px-4 py-8 sm:py-12 space-y-6">
             <div class="space-y-2">
                 <span class="inline-block text-xs font-bold uppercase tracking-wider text-neonCyan bg-neonCyan/10 border border-neonCyan/30 px-3 py-1 rounded-full">
@@ -695,7 +695,7 @@
                 <details class="bg-darkCard border border-darkBorder rounded-2xl p-4 group">
                     <summary class="cursor-pointer font-bold text-sm text-white flex items-center justify-between">
                         <span>Як швидко відправляється замовлення після оформлення?</span>
-                        <span class="text-neonCyan text-xs">▼</span>
+                        <span class="text-neonCyan text-xs" aria-hidden="true">▼</span>
                     </summary>
                     <p class="text-xs sm:text-sm text-slate-300 mt-3 leading-relaxed">
                         Після оформлення замовлення на сайті менеджер перевіряє наявність і підтверджує відправку. Зазвичай посилка передається на Нову Пошту протягом 1–2 робочих днів.
@@ -705,7 +705,7 @@
                 <details class="bg-darkCard border border-darkBorder rounded-2xl p-4 group">
                     <summary class="cursor-pointer font-bold text-sm text-white flex items-center justify-between">
                         <span>Як дізнатися номер ТТН моєї посилки?</span>
-                        <span class="text-neonCyan text-xs">▼</span>
+                        <span class="text-neonCyan text-xs" aria-hidden="true">▼</span>
                     </summary>
                     <p class="text-xs sm:text-sm text-slate-300 mt-3 leading-relaxed">
                         Одразу після оформлення ви отримуєте номер замовлення формату <span class="font-mono text-neonCyan">#DB-XXXX</span>. Натисніть кнопку «Відстежити» у верхньому меню сайту, щоб переглянути статус і скопіювати ТТН для перевірки на сайті Нової Пошти.
@@ -715,7 +715,7 @@
                 <details class="bg-darkCard border border-darkBorder rounded-2xl p-4 group">
                     <summary class="cursor-pointer font-bold text-sm text-white flex items-center justify-between">
                         <span>Чи можна оплатити замовлення при отриманні на пошті?</span>
-                        <span class="text-neonCyan text-xs">▼</span>
+                        <span class="text-neonCyan text-xs" aria-hidden="true">▼</span>
                     </summary>
                     <p class="text-xs sm:text-sm text-slate-300 mt-3 leading-relaxed">
                         Так, ви можете обрати оплату при отриманні у відділенні Нової Пошти, оглянути товар перед оплатою або сплатити за реквізитами після підтвердження менеджером.
@@ -836,7 +836,7 @@
                 <div id="cartItemsList" class="space-y-3"></div>
 
                 <div id="promoBox" class="hidden p-3.5 rounded-2xl bg-darkBg/80 border border-white/10 space-y-2">
-                    <label class="block text-xs font-semibold text-slate-300">Є промокод на знижку? (Спробуйте <span class="text-neonCyan font-mono">DAILY10</span>)</label>
+                    <label for="promoInput" class="block text-xs font-semibold text-slate-300">Є промокод на знижку? (Спробуйте <span class="text-neonCyan font-mono">DAILY10</span>)</label>
                     <div class="flex gap-2">
                         <input type="text" id="promoInput" placeholder="Введіть код..." class="flex-1 bg-darkCard border border-darkBorder focus:border-neonCyan rounded-xl px-3 py-2 text-sm text-white uppercase outline-none">
                         <button type="button" onclick="applyPromoCode()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-neonCyan hover:text-darkBg text-white font-bold text-xs transition-colors">
@@ -905,16 +905,16 @@
                             class="w-full bg-darkCard border border-darkBorder focus:border-neonCyan rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition-colors"
                         >
                         <datalist id="uaPopularCities">
-                            <option value="Київ">
-                            <option value="Львів">
-                            <option value="Ужгород">
-                            <option value="Івано-Франківськ">
-                            <option value="Дніпро">
-                            <option value="Одеса">
-                            <option value="Харків">
-                            <option value="Вінниця">
-                            <option value="Тернопіль">
-                            <option value="Рівне">
+                            <option value="Київ"></option>
+                            <option value="Львів"></option>
+                            <option value="Ужгород"></option>
+                            <option value="Івано-Франківськ"></option>
+                            <option value="Дніпро"></option>
+                            <option value="Одеса"></option>
+                            <option value="Харків"></option>
+                            <option value="Вінниця"></option>
+                            <option value="Тернопіль"></option>
+                            <option value="Рівне"></option>
                         </datalist>
                         <p id="errCustCity" class="hidden text-[11px] text-neonMagenta mt-1"></p>
                     </div>
@@ -997,7 +997,6 @@
             </button>
         </div>
     </aside>
-
     <!-- МОДАЛЬНЕ ВІКНО: СПИСОК ОБРАНОГО -->
     <div id="wishlistModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
         <div class="relative w-full max-w-xl bg-darkCard border border-white/15 rounded-3xl overflow-hidden shadow-2xl">
