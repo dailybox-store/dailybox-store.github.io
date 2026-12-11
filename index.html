@@ -4361,38 +4361,65 @@ function getProductGalleryItems(product) {
             const cloudMatch = (Array.isArray(adminOrders) ? adminOrders : []).find(o => String(o.orderNumber || o.id || '').toUpperCase() === clean);
             return { localMatch, cloudMatch };
         }
-async function updateOrderStatus(orderId, newStatus) {
+
+       async function updateOrderStatus(orderId, newStatus) {
     const cleanId = String(orderId || '').replace(/^#/, '').trim().toUpperCase();
     if (!cleanId || !newStatus) return;
 
-    let { localMatch, cloudMatch } = findCachedOrder(cleanId);
+    let localMatch = null;
+    let cloudMatch = null;
+
+    try {
+        if (typeof findCachedOrder === 'function') {
+            const cached = findCachedOrder(cleanId) || {};
+            localMatch = cached.localMatch || null;
+            cloudMatch = cached.cloudMatch || null;
+        }
+    } catch (err) {
+        console.warn('findCachedOrder error:', err);
+    }
+
     const targetObj = cloudMatch || localMatch || { id: cleanId, orderNumber: cleanId, items: [] };
     const savedDocId = targetObj.firestoreId || null;
 
     // 1. Одразу оновлюємо статус у локальному стані та на екрані
-    syncOrderStateEverywhere(cleanId, { status: newStatus }, savedDocId);
-    lastTrackedSnapshot = { id: cleanId, status: newStatus, ttn: targetObj.ttn || "" };
-
     try {
-        await searchOrderById(cleanId, { silent: true });
-    } catch (renderErr) {
-        console.warn("Перемальовка після зміни статусу:", renderErr);
+        if (typeof syncOrderStateEverywhere === 'function') {
+            syncOrderStateEverywhere(cleanId, { status: newStatus }, savedDocId);
+        }
+    } catch (err) {
+        console.warn('syncOrderStateEverywhere error:', err);
     }
 
-    showToast(`Статус #${cleanId}: ${newStatus}`);
+    window.lastTrackedSnapshot = { id: cleanId, status: newStatus, ttn: targetObj.ttn || '' };
+
+    try {
+        if (typeof searchOrderById === 'function') {
+            await searchOrderById(cleanId, { silent: true });
+        }
+    } catch (renderErr) {
+        console.warn('Перемальовка після зміни статусу:', renderErr);
+    }
+
+    if (typeof showToast === 'function') {
+        showToast(`Статус #${cleanId}: ${newStatus}`);
+    }
 
     // 2. Зберігаємо у Firestore у фоні
     try {
-        const docId = await patchOrderInFirestore(targetObj, { status: newStatus }, cleanId);
-        if (docId) {
-            syncOrderStateEverywhere(cleanId, { status: newStatus }, docId);
+        if (typeof patchOrderInFirestore === 'function') {
+            const docId = await patchOrderInFirestore(targetObj, { status: newStatus }, cleanId);
+            if (docId && typeof syncOrderStateEverywhere === 'function') {
+                syncOrderStateEverywhere(cleanId, { status: newStatus }, docId);
+            }
         }
     } catch (err) {
-        console.error(err);
-        showToast("Не вдалося зберегти в базі: " + (err?.message || err));
+        console.error('Firestore patch error:', err);
+        if (typeof showToast === 'function') {
+            showToast('Не вдалося зберегти в базі: ' + (err?.message || err));
+        }
     }
 }
-       
         async function resetOrderTtn(orderId) {
             const cleanId = String(orderId || '').replace(/^#/, '').toUpperCase();
             let { localMatch, cloudMatch } = findCachedOrder(cleanId);
