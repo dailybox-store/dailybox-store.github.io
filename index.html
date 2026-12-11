@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-   <title>DailyBox — Все для дому, стилю та техніки | Інтернет-магазин</title>
+    <title>DailyBox — Все для дому, стилю та техніки | Інтернет-магазин</title>
     <meta name="description" content="DailyBox — інтернет-магазин товарів для дому, стилю та техніки: велюрові костюми, акумуляторні LED-лампи та корисні речі з доставкою по Україні." />
     <meta name="keywords" content="DailyBox, все для дому, стилю та техніки, інтернет-магазин, велюровий костюм, настільна LED лампа, купити онлайн" />
     <link rel="canonical" href="https://misamikitcak45-blip.github.io/dailybox-stor/" />
@@ -16,7 +16,7 @@
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Шрифт Inter -->
-   <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="preconnect" href="https://i.postimg.cc" crossorigin>
@@ -76,29 +76,45 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-20 gap-3">
                 
-                <!-- Логотип DailyBox -->
+                <!-- Логотип DailyBox (ОНОВЛЕНО на ізометричний DB-куб) -->
                 <a href="#" onclick="resetAllFilters(); navigateToPage('catalog'); return false;" class="flex items-center gap-3 group shrink-0">
-                    <div class="relative w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center rounded-2xl bg-darkCard border border-white/15 shadow-neon-mix group-hover:scale-105 transition-transform">
-                        <svg viewBox="0 0 64 64" class="w-8 h-8 sm:w-9 sm:h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <div class="relative w-11 h-11 sm:w-12 sm:h-12 flex items-center justify-center rounded-2xl bg-darkCard border border-white/10 shadow-neon-mix group-hover:scale-105 transition-transform">
+                        <svg viewBox="0 0 64 64" class="w-8 h-8 sm:w-9 sm:h-9 overflow-visible" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <defs>
-                                <linearGradient id="dailyBoxGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <linearGradient id="dbNeonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                                     <stop offset="0%" stop-color="#00f0ff"/>
-                                    <stop offset="50%" stop-color="#8b5cf6"/>
+                                    <stop offset="55%" stop-color="#8b5cf6"/>
                                     <stop offset="100%" stop-color="#ff007f"/>
                                 </linearGradient>
+                                <filter id="neonGlow" x="-20%" y="-20%" width="140%" height="140%">
+                                    <feGaussianBlur stdDeviation="1.8" result="blur" />
+                                    <feMerge>
+                                        <feMergeNode in="blur" />
+                                        <feMergeNode in="SourceGraphic" />
+                                    </feMerge>
+                                </filter>
                             </defs>
-                            <path d="M32 7L55 20V44L32 57L9 44V20L32 7Z" stroke="url(#dailyBoxGrad)" stroke-width="4" stroke-linejoin="round"/>
-                            <path d="M9 20L32 33L55 20" stroke="url(#dailyBoxGrad)" stroke-width="3.5" stroke-linejoin="round"/>
-                            <path d="M32 33V57" stroke="url(#dailyBoxGrad)" stroke-width="3.5" stroke-linecap="round"/>
-                            <path d="M20.5 13.5L43.5 26.5" stroke="#00f0ff" stroke-width="2.5" stroke-linecap="round" opacity="0.8"/>
-                            <path d="M38 35L42.5 39.5L50 30" stroke="#ff6b00" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                            <g filter="url(#neonGlow)">
+                                <!-- Верхній ромб (кришка куба) -->
+                                <path d="M32 6 L53 17 L32 28 L11 17 Z" stroke="url(#dbNeonGrad)" stroke-width="3" stroke-linejoin="round"/>
+                                
+                                <!-- Ліва грань куба (Буква D) -->
+                                <path d="M11 17 V47 L32 58 V28 Z" stroke="url(#dbNeonGrad)" stroke-width="3" stroke-linejoin="round"/>
+                                <path d="M16 23 V42 L24 46 C28 48 30 46 30 40 V30 C30 25 28 23 24 21 Z" stroke="url(#dbNeonGrad)" stroke-width="2.5" stroke-linejoin="round"/>
+                                <path d="M21 27 V38" stroke="url(#dbNeonGrad)" stroke-width="2" stroke-linecap="round"/>
+                                
+                                <!-- Права грань куба (Буква B) -->
+                                <path d="M53 17 V47 L32 58 V28 Z" stroke="url(#dbNeonGrad)" stroke-width="3" stroke-linejoin="round"/>
+                                <path d="M36 29 H43 C47 29 48 31 48 34 C48 37 46 38 42 38 H36" stroke="url(#dbNeonGrad)" stroke-width="2.5" stroke-linejoin="round"/>
+                                <path d="M36 38 H44 C48 38 49 40 49 43 C49 46 47 48 43 48 H36 V29" stroke="url(#dbNeonGrad)" stroke-width="2.5" stroke-linejoin="round"/>
+                            </g>
                         </svg>
                     </div>
                     <div class="flex flex-col">
                         <span class="text-2xl sm:text-[26px] font-black tracking-tight leading-none bg-gradient-to-r from-neonCyan via-purple-400 to-neonMagenta bg-clip-text text-transparent">
                             DailyBox
                         </span>
-                        <span class="text-[10px] sm:text-xs text-slate-400 mt-1 tracking-wide">
+                        <span class="text-[10px] sm:text-xs text-slate-400 mt-1 tracking-wide uppercase">
                             Все для дому, стилю та техніки
                         </span>
                     </div>
@@ -198,8 +214,7 @@
                 </div>
             </div>
 
-         
-<!-- Навігація категорій -->
+            <!-- Навігація категорій -->
             <nav class="relative flex items-center gap-2 pb-3 pt-1" id="categoryNav">
                 <div class="relative inline-block">
                     <button
@@ -245,29 +260,30 @@
             </nav>
         </div>
 
-<script>
-function toggleCatalogMenu(event) {
-    if (event) event.stopPropagation();
-    const menu = document.getElementById('catalogDropdownMenu');
-    if (menu) menu.classList.toggle('hidden');
-}
+        <script>
+        function toggleCatalogMenu(event) {
+            if (event) event.stopPropagation();
+            const menu = document.getElementById('catalogDropdownMenu');
+            if (menu) menu.classList.toggle('hidden');
+        }
 
-function selectCatalogCategory(catKey) {
-    filterCategory(catKey);
-    const menu = document.getElementById('catalogDropdownMenu');
-    if (menu) menu.classList.add('hidden');
-    const catalogEl = document.getElementById('catalogSections');
-    if (catalogEl) catalogEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
+        function selectCatalogCategory(catKey) {
+            filterCategory(catKey);
+            const menu = document.getElementById('catalogDropdownMenu');
+            if (menu) menu.classList.add('hidden');
+            const catalogEl = document.getElementById('catalogSections');
+            if (catalogEl) catalogEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
 
-document.addEventListener('click', function(e) {
-    const nav = document.getElementById('categoryNav');
-    const menu = document.getElementById('catalogDropdownMenu');
-    if (menu && nav && !nav.contains(e.target)) {
-        menu.classList.add('hidden');
-    }
-});
-</script>
+        document.addEventListener('click', function(e) {
+            const nav = document.getElementById('categoryNav');
+            const menu = document.getElementById('catalogDropdownMenu');
+            if (menu && nav && !nav.contains(e.target)) {
+                menu.classList.add('hidden');
+            }
+        });
+        </script>
+
         <!-- Мобільна навігація сторінок -->
         <div class="flex md:hidden items-center gap-1.5 px-4 pb-3 overflow-x-auto no-scrollbar">
             <button type="button" onclick="navigateToPage('catalog')" data-page-btn="catalog"
@@ -329,18 +345,19 @@ document.addEventListener('click', function(e) {
                                 </div>
                             </div>
 
-                         <div class="flex flex-wrap items-center gap-4 pt-1">
-    <a href="#catalog"
-       onclick="event.preventDefault(); isCatalogExpandedView = true; if (typeof resetCatalogPagination === 'function') resetCatalogPagination(); renderProducts(); const el = document.getElementById('catalog'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });"
-       class="inline-flex items-center gap-2 px-7 py-4 rounded-2xl font-extrabold text-darkBg bg-gradient-to-r from-neonCyan to-neonMagenta hover:opacity-95 transition-all shadow-neon-mix hover:scale-[1.02]">
-        <span>Перейти до каталогу</span>
-        <i data-lucide="arrow-down-right" class="w-5 h-5"></i>
-    </a>
-    <button type="button" onclick="openTrackModal()" class="inline-flex items-center gap-2 px-5 py-4 rounded-2xl font-semibold text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-all text-sm">
-        <i data-lucide="truck" class="w-4 h-4 text-neonCyan"></i>
-        <span>Перевірити статус ТТН</span>
-    </button>
-</div>
+                            <div class="flex flex-wrap items-center gap-4 pt-1">
+                                <a href="#catalog"
+                                   onclick="event.preventDefault(); isCatalogExpandedView = true; if (typeof resetCatalogPagination === 'function') resetCatalogPagination(); renderProducts(); const el = document.getElementById('catalog'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });"
+                                   class="inline-flex items-center gap-2 px-7 py-4 rounded-2xl font-extrabold text-darkBg bg-gradient-to-r from-neonCyan to-neonMagenta hover:opacity-95 transition-all shadow-neon-mix hover:scale-[1.02]">
+                                    <span>Перейти до каталогу</span>
+                                    <i data-lucide="arrow-down-right" class="w-5 h-5"></i>
+                                </a>
+                                <button type="button" onclick="openTrackModal()" class="inline-flex items-center gap-2 px-5 py-4 rounded-2xl font-semibold text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-all text-sm">
+                                    <i data-lucide="truck" class="w-4 h-4 text-neonCyan"></i>
+                                    <span>Перевірити статус ТТН</span>
+                                </button>
+                            </div>
+                        </div>
 
                         <!-- Права колонка: Швидкий вибір ніші -->
                         <div class="lg:col-span-5">
@@ -577,7 +594,7 @@ document.addEventListener('click', function(e) {
                 </div>
             </section>
         </div><!-- /#page-catalog -->
-
+        
         <!-- СТОРІНКА 2: ДОСТАВКА ТА ОПЛАТА -->
         <section id="page-delivery" class="app-page hidden max-w-5xl mx-auto px-4 py-8 sm:py-12 space-y-6">
             <div class="space-y-2">
