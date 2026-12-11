@@ -4361,8 +4361,7 @@ function getProductGalleryItems(product) {
             const cloudMatch = (Array.isArray(adminOrders) ? adminOrders : []).find(o => String(o.orderNumber || o.id || '').toUpperCase() === clean);
             return { localMatch, cloudMatch };
         }
-
-       async function updateOrderStatus(orderId, newStatus) {
+async function updateOrderStatus(orderId, newStatus) {
     const cleanId = String(orderId || '').replace(/^#/, '').trim().toUpperCase();
     if (!cleanId || !newStatus) return;
 
@@ -4379,8 +4378,27 @@ function getProductGalleryItems(product) {
         console.warn('findCachedOrder error:', err);
     }
 
-    const targetObj = cloudMatch || localMatch || { id: cleanId, orderNumber: cleanId, items: [] };
-    const savedDocId = targetObj.firestoreId || null;
+    let targetObj = cloudMatch || localMatch || {
+        id: cleanId,
+        orderNumber: cleanId,
+        items: [],
+        status: newStatus
+    };
+
+    // Якщо ще немає firestoreId — пробуємо підтягнути замовлення з Firestore
+    if (!targetObj.firestoreId && typeof queryOrderFromFirestore === 'function') {
+        try {
+            const queried = await queryOrderFromFirestore(cleanId, '');
+            if (queried) {
+                cloudMatch = queried;
+                targetObj = { ...targetObj, ...queried };
+            }
+        } catch (err) {
+            console.warn('queryOrderFromFirestore error:', err);
+        }
+    }
+
+    const savedDocId = targetObj.firestoreId || targetObj.id || cleanId;
 
     // 1. Одразу оновлюємо статус у локальному стані та на екрані
     try {
@@ -4391,7 +4409,11 @@ function getProductGalleryItems(product) {
         console.warn('syncOrderStateEverywhere error:', err);
     }
 
-    window.lastTrackedSnapshot = { id: cleanId, status: newStatus, ttn: targetObj.ttn || '' };
+    window.lastTrackedSnapshot = {
+        id: cleanId,
+        status: newStatus,
+        ttn: targetObj.ttn || ''
+    };
 
     try {
         if (typeof searchOrderById === 'function') {
@@ -4405,21 +4427,33 @@ function getProductGalleryItems(product) {
         showToast(`Статус #${cleanId}: ${newStatus}`);
     }
 
-    // 2. Зберігаємо у Firestore у фоні
+    // 2. Зберігаємо у Firestore у фоні, якщо є id документа в базі
     try {
+        const docIdToPatch = targetObj.firestoreId || targetObj.docId || null;
+
+        if (!docIdToPatch) {
+            console.warn(`Замовлення #${cleanId} ще не має firestoreId у базі — збережено локально.`);
+            return;
+        }
+
         if (typeof patchOrderInFirestore === 'function') {
-            const docId = await patchOrderInFirestore(targetObj, { status: newStatus }, cleanId);
-            if (docId && typeof syncOrderStateEverywhere === 'function') {
-                syncOrderStateEverywhere(cleanId, { status: newStatus }, docId);
+            const updatedDocId = await patchOrderInFirestore(
+                { ...targetObj, firestoreId: docIdToPatch },
+                { status: newStatus },
+                cleanId
+            );
+            if (updatedDocId && typeof syncOrderStateEverywhere === 'function') {
+                syncOrderStateEverywhere(cleanId, { status: newStatus }, updatedDocId);
             }
         }
     } catch (err) {
         console.error('Firestore patch error:', err);
         if (typeof showToast === 'function') {
-            showToast('Не вдалося зберегти в базі: ' + (err?.message || err));
+            showToast('Статус змінено локально, але не вдалося оновити в базі: ' + (err?.message || err));
         }
     }
 }
+  
         async function resetOrderTtn(orderId) {
             const cleanId = String(orderId || '').replace(/^#/, '').toUpperCase();
             let { localMatch, cloudMatch } = findCachedOrder(cleanId);
