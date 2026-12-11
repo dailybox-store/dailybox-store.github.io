@@ -2652,20 +2652,48 @@ function filterCategory(category, options = {}) {
 
     renderProducts();
 }
-      function handleSearch(query) {
+  function handleSearch(query) {
     currentSearch = String(query || '').trim().toLowerCase();
 
-    if (currentSearch && typeof isCatalogExpandedView !== 'undefined') {
-        isCatalogExpandedView = true;
+    const desktopInput = document.getElementById('searchInputDesktop');
+    const mobileInput = document.getElementById('searchInputMobile');
+    const clearBtn = document.getElementById('clearSearchDesktop');
+
+    if (desktopInput && desktopInput.value.toLowerCase() !== currentSearch) {
+        desktopInput.value = query;
     }
-    if (typeof resetCatalogPagination === 'function') {
-        resetCatalogPagination();
+    if (mobileInput && mobileInput.value.toLowerCase() !== currentSearch) {
+        mobileInput.value = query;
     }
-    if (typeof updateCatalogCollapseButton === 'function') {
-        updateCatalogCollapseButton();
+    if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !currentSearch);
     }
 
+    if (currentSearch) {
+        isCatalogExpandedView = true;
+        const catalogPage = document.getElementById('page-catalog');
+        if (catalogPage && catalogPage.classList.contains('hidden')) {
+            navigateToPage('catalog');
+        }
+    }
+
+    resetCatalogPagination();
     renderProducts();
+
+    // Плавний скрол до каталогу, якщо він ще не в зоні видимості
+    if (currentSearch) {
+        const catalogEl = document.getElementById('catalog');
+        if (catalogEl) {
+            const rect = catalogEl.getBoundingClientRect();
+            const headerOffset = 140; // запас під липку шапку
+            if (rect.top > window.innerHeight * 0.65 || rect.top < 0) {
+                window.scrollTo({
+                    top: window.scrollY + rect.top - headerOffset,
+                    behavior: 'smooth'
+                });
+            }
+        }
+    }
 }
 function handleSort(sortValue) {
     currentSort = sortValue;
