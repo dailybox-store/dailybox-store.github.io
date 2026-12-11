@@ -2626,7 +2626,6 @@ function filterCategory(category, options = {}) {
 }
   function handleSearch(query) {
     currentSearch = String(query || '').trim().toLowerCase();
-
     const desktopInput = document.getElementById('searchInputDesktop');
     const mobileInput = document.getElementById('searchInputMobile');
     const clearBtn = document.getElementById('clearSearchDesktop');
@@ -2889,10 +2888,11 @@ function renderProducts() {
         return `
         <article class="group relative flex flex-col bg-darkCard border border-darkBorder hover:border-neonCyan/50 rounded-3xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-neon-mix">
            <div class="relative aspect-[4/3] overflow-hidden bg-slate-900 animate-pulse cursor-pointer" onclick='openQuickView(${safeIdArg})'>
-    <img 
+  <img 
         src="${safeImg}" 
         data-raw-src="${safeImg}"
         alt="${safeTitle}" 
+        loading="lazy"
         decoding="async"
         fetchpriority="auto"
         onload="this.parentElement.classList.remove('animate-pulse'); this.classList.remove('opacity-0');"
