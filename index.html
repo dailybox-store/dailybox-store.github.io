@@ -4183,35 +4183,44 @@ function getProductGalleryItems(product) {
             return null;
         }
 
-        async function patchOrderInFirestore(orderObj, fieldsToPatch, fallbackId = "") {
-            const docId = resolveFirestoreDocId(orderObj, fallbackId);
-            if (!docId) {
-                throw new Error("Не знайдено ID документа замовлення у Firestore");
-            }
+    async function patchOrderInFirestore(orderObj, fieldsToPatch, fallbackId = "") {
+    const cleanFallback = String(fallbackId || "").replace(/^#/, "").trim().toUpperCase();
+    const rawId =
+        orderObj?.firestoreId ||
+        orderObj?.docId ||
+        orderObj?.orderNumber ||
+        orderObj?.id ||
+        (typeof resolveFirestoreDocId === "function" ? resolveFirestoreDocId(orderObj, cleanFallback) : "") ||
+        cleanFallback;
 
-            const token = await getValidOwnerIdToken(true);
-            const fieldPaths = Object.keys(fieldsToPatch);
-            const maskParams = fieldPaths.map(f => `updateMask.fieldPaths=${encodeURIComponent(f)}`).join("&");
+    const docId = String(rawId || "").replace(/^#/, "").trim();
+    if (!docId) {
+        throw new Error("Не знайдено ID документа замовлення у Firestore");
+    }
 
-            const res = await fetch(`${FIRESTORE_ORDERS_URL}/${encodeURIComponent(docId)}?${maskParams}`, {
-                method: "PATCH",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${token}`
-                },
-                body: JSON.stringify({
-                    fields: Object.fromEntries(
-                        Object.entries(fieldsToPatch).map(([k, v]) => [k, toFirestoreValue(v)])
-                    )
-                })
-            });
+    const token = await getValidOwnerIdToken(true);
+    const fieldPaths = Object.keys(fieldsToPatch);
+    const maskParams = fieldPaths.map(f => `updateMask.fieldPaths=${encodeURIComponent(f)}`).join("&");
 
-            if (!res.ok) {
-                const errText = await res.text().catch(() => "");
-                throw new Error(`Firestore PATCH (${res.status}): ${errText || "не вдалося оновити замовлення"}`);
-            }
-            return docId;
-        }
+    const res = await fetch(`${FIRESTORE_ORDERS_URL}/${encodeURIComponent(docId)}?${maskParams}`, {
+        method: "PATCH",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify({
+            fields: Object.fromEntries(
+                Object.entries(fieldsToPatch).map(([k, v]) => [k, toFirestoreValue(v)])
+            )
+        })
+    });
+
+    if (!res.ok) {
+        const errText = await res.text().catch(() => "");
+        throw new Error(`Firestore PATCH (${res.status}): ${errText || "не вдалося оновити замовлення"}`);
+    }
+    return docId;
+}
 
         function syncOrderStateEverywhere(orderId, patchObj, firestoreId = null) {
             const clean = String(orderId || "").replace(/^#/, "").toUpperCase();
